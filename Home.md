@@ -3,7 +3,7 @@ Anything with a date and numeric value.
 
 A secondary purpose of this project is to explore different database and deployment alternatives, and how they effect the application design and implementation.
 
-- [[Vision and Requirements]]
+- [[Vision and Requirements|vision.md]]
 - [[Software Design]]
 
 ## Development Info
