@@ -22,4 +22,6 @@ I asked follow-up questions, such as:
 [[ChatGPT Suggested Architecture|Architecture-ChatGPT]]    
 
 
+## Alternative Stacks for Development and Deployment
 
+[[FastAPI and Firebase Comparison]]
