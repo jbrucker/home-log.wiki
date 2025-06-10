@@ -259,3 +259,168 @@ If you want to skip backend development:
 | Web                | Unchanged                                       |
 
 Would you like me to draft a sample LINE MiniApp UI or the security rules for Firestore?
+
+---
+
+## FastAPI for Backend Web Service
+
+> For the backend can I use FastAPI, yet still use the LINE Login SDK?
+
+Yes, you can absolutely use **FastAPI** for the backend while integrating **LINE Login SDK**. FastAPI’s async support and simplicity make it a great choice for this use case. Here’s how to adapt the architecture:
+
+---
+
+### **FastAPI + LINE Login Architecture**
+```mermaid
+flowchart TD
+    LINE_MiniApp -->|API Calls| FastAPI
+    Android_App -->|API Calls| FastAPI
+    Web -->|API Calls| FastAPI
+    FastAPI --> Database[(PostgreSQL/Firestore)]
+    FastAPI --> LINE_API[LINE Login API]
+```
+
+---
+
+### **Key Implementation Steps**
+
+#### 1. **Set Up LINE Login in FastAPI**
+Install the required packages:
+```bash
+pip install fastapi python-multipart httpx python-jose[cryptography]  # For JWT/OAuth
+```
+
+#### 2. **FastAPI Auth Endpoint for LINE Login**
+```python
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.security import OAuth2AuthorizationCodeBearer
+import httpx
+
+app = FastAPI()
+
+# LINE OAuth2 config (from LINE Developers Console)
+LINE_CLIENT_ID = "YOUR_CHANNEL_ID"
+LINE_CLIENT_SECRET = "YOUR_CHANNEL_SECRET"
+LINE_REDIRECT_URI = "https://yourbackend.com/auth/line/callback"
+LINE_TOKEN_URL = "https://api.line.me/oauth2/v2.1/token"
+LINE_PROFILE_URL = "https://api.line.me/v2/profile"
+
+@app.get("/auth/line/callback")
+async def line_callback(code: str):
+    # 1. Exchange code for access token
+    async with httpx.AsyncClient() as client:
+        token_response = await client.post(
+            LINE_TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": LINE_REDIRECT_URI,
+                "client_id": LINE_CLIENT_ID,
+                "client_secret": LINE_CLIENT_SECRET,
+            },
+        )
+        token_data = token_response.json()
+        
+        # 2. Get user profile from LINE
+        profile_response = await client.get(
+            LINE_PROFILE_URL,
+            headers={"Authorization": f"Bearer {token_data['access_token']}"},
+        )
+        profile = profile_response.json()
+        
+        # 3. Create or fetch user in your DB
+        user = await get_or_create_user(profile["userId"])
+        
+        # 4. Return a JWT token for your API
+        return {"token": create_jwt(user.id)}
+
+# Helper functions (pseudo-code)
+async def get_or_create_user(line_user_id: str):
+    # Check DB and return user or create new
+    ...
+
+def create_jwt(user_id: str):
+    # Generate a JWT token for your API
+    ...
+```
+
+---
+
+### **Required Adjustments to Your Architecture**
+
+#### **1. Database Schema**
+- Add a `line_user_id` column to your `Users` table:
+  ```sql
+  ALTER TABLE users ADD COLUMN line_user_id VARCHAR(64) UNIQUE;
+  ```
+
+#### **2. API Security**
+- Protect endpoints using FastAPI’s **OAuth2PasswordBearer** (for Android/Web) and **LINE token validation** (for MiniApp):
+  ```python
+  from fastapi import Depends, HTTPException
+  from fastapi.security import OAuth2PasswordBearer
+
+  oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+
+  async def get_current_user(token: str = Depends(oauth2_scheme)):
+      # Validate JWT or LINE token
+      if is_line_token(token):
+          return validate_line_token(token)  # Call LINE API
+      else:
+          return decode_jwt(token)  # Your existing JWT logic
+  ```
+
+#### **3. LINE MiniApp Frontend**
+- Initialize LIFF and pass the LINE access token to FastAPI:
+  ```javascript
+  liff.init({ liffId: "YOUR_LIFF_ID" }).then(() => {
+    const lineToken = liff.getAccessToken();
+    fetch("https://yourbackend.com/api/readings", {
+      headers: { "Authorization": `Bearer ${lineToken}` }
+    });
+  });
+  ```
+
+---
+
+### **Pros and Cons of FastAPI for This Use Case**
+| **Pros**                                      | **Cons**                                  |
+|-----------------------------------------------|------------------------------------------|
+| Async support (efficient for LINE API calls)  | No built-in admin panel (unlike Django)  |
+| Easy JWT integration                          | Less "batteries-included" than Django    |
+| Python ecosystem (SQLAlchemy, Pydantic)       | LINE SDKs are less mature than Node.js   |
+
+---
+
+### **Full Stack Recommendation**
+| Component       | Technology                |
+|-----------------|--------------------------|
+| **Backend**     | FastAPI + SQLAlchemy     |
+| **Auth**        | LINE Login + JWT         |
+| **Database**    | PostgreSQL               |
+| **Android**     | Kotlin + Room            |
+| **LINE MiniApp**| LIFF SDK + React         |
+
+---
+
+### **Deployment Notes**
+1. **Containerize FastAPI**:
+   ```dockerfile
+   FROM tiangolo/uvicorn-gunicorn-fastapi
+   COPY ./app /app
+   ```
+2. **Reverse Proxy** (NGINX):
+   ```nginx
+   location / {
+       proxy_pass http://fastapi:8000;
+   }
+   ```
+
+---
+
+### **Alternatives**
+- If you prefer **Node.js**: Use `line-login` SDK with Express.js (more LINE examples available).
+- If you need **Firebase**: Replace FastAPI with Firebase Functions + Firestore.
+
+Would you like a detailed FastAPI middleware example for handling both LINE and JWT auth? Or a sample Android-to-FastAPI communication flow?
+
