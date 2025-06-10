@@ -9,8 +9,8 @@ I asked Deepseek and ChapGPT this question:
 
 The answers were long and I asked follow-up questions, so I put them in separate files.
 
-[[Deepseek Suggested Architecture|Architecture\-Deepseek]]    
-[[ChatGPT Suggested Architecture|Architecture\-ChatGPT]]    
+[[Deepseek Suggested Architecture|Architecture-Deepseek]]    
+[[ChatGPT Suggested Architecture|Architecture-ChatGPT]]    
 
 ## Deepseek Recommended Architecture
 
