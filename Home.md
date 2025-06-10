@@ -6,7 +6,7 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Vision and Requirements]]
 - [[Software Design]]
 
-Development Info
+## Development Info
 
 - [Project Plan](https://github.com/users/jbrucker/projects/11)
 - [[Database Alternatives|database.md]]
