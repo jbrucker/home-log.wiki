@@ -8,6 +8,6 @@ A secondary purpose of this project is to explore different database and deploym
 
 ## Development Info
 
-- [Project Plan](https://github.com/users/jbrucker/projects/11)
+- [Project Plan](https://github.com/users/jbrucker/projects/11) as a Github Project
 - [[Database Alternatives|Database]]
 - [[Cloud Hosting Alternatives|Cloud-Hosting]]
