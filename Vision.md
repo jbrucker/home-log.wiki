@@ -3,11 +3,13 @@ The goal is to be able to quickly and easily record data so that I or others can
 
 ## Major Features
 
-* Can define multiple data sources such as "Electric Meter" or "Water Meter".  Data sources may include additional information to describe or differentiate the source, such as place name & address, PEA meter number, or perhaps a thumbnail photo.
+* Can define multiple data sources such as "Electric Meter" or "Water Meter".  
+* Data sources may include additional information to describe or differentiate the source, such as place name & address, PEA meter number, or a thumbnail photo.
 * For each data source, an authorized user can input value(s) with a date/time, such as electric meter reading.
-* Authentication of users, preferably using OAuth or LINE.
 * An authorized user can view and edit past input values.
-* Log all access to the application. Record or regularly export all logs to an external location in a way that prevents deletion of logs.
+* Authentication of users, preferably using OAuth or LINE.
+* Log all access to the application. 
+* Record or regularly export all logs to an external location in a way that prevents deletion of logs.
 
 ## Platform Requirements
 
