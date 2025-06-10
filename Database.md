@@ -43,9 +43,8 @@ Deepseek gave more detailed answers and even provided benchmark results, which i
   - [Description in logrocket blog](https://blog.logrocket.com/11-planetscale-alternatives-free-tiers/#cloudflare)
   - Cloudflare's Other Databases: Cloudflare KV, Cloudflare R2 for S3-compatible object stores, Durable Objects
   - According to benchmarks, Cloudflare D1 has quick startup and low latency, but also slower than Supabase, esp. for concurrent requests
-  - Cloudflare also provides web hosting. For the back-end, consider [Cloudflare Workers]( )
- replaces [Cloudflare Pages](https://pages.cloudflare.com/). [Deploying React with Cloudflare Pages](https://blog.logrocket.com/deploying-react-app-full-stack-cloudflare-pages/).
-    - Direct deployment from Github
+  - Cloudflare also provides web hosting. For the back-end, consider [Cloudflare Workers](https://workers.cloudflare.com/)
+ which have a generous free tier.  Cloudflare provides free storage and unlimited access for static pages.
 
 - [CockroachDB](https://www.cockroachlabs.com/pricing/) free tier
   - 10 GB storage
@@ -54,8 +53,6 @@ Deepseek gave more detailed answers and even provided benchmark results, which i
   - daily and hourly backups
   - PostgreSQL compatible distributed database
   - This does not look like a good choice.
-
-
 
 - [Tembo](https://tembo.io/pricing/) open-source serverless platform for Postgres. Free tier includes:
   - unlimited databases
