@@ -57,8 +57,7 @@ Here are the **best free-tier cloud hosting options** for your use case:
 
 #### PlanetScale (MySQL-compatible)  
 
-- Free Tier:  
-  - 5GB storage, 1B row reads/month  
+- Cons: No free tier  
 - Pros: Serverless, scalable  
 
 ### 3. Frontend Hosting (Free Options)  
