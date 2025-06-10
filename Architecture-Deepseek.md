@@ -112,7 +112,8 @@ flowchart TD
 - Add a `last_sync_time` column to the `Readings` table to help resolve conflicts if offline edits occur.
 - Consider **SQLite on Android** and **PostgreSQL on server** with similar schemas.
 
-### **When to Stick with Original Plan**
+### When to Stick with Original Plan
+
 If you foresee:
 - Adding iOS later → Keep React Native.
 - Complex analytics → Keep Django/PostgreSQL.
@@ -145,13 +146,11 @@ If you foresee:
        filterset_fields = ['source_id', 'timestamp']
    ```
 
-## Architecture including LINE Mini-App
-
-Integrating **LINE MiniApp** (a lightweight app within the LINE messenger) into your architecture is feasible with minor adjustments. Here’s how to adapt the system while keeping it simple:
-
 ---
 
-### Revised Architecture for LINE MiniApp Support
+## Architecture including LINE MiniApp Support
+
+Integrating **LINE MiniApp** (a lightweight app within the LINE messenger) into your architecture is feasible with minor adjustments. Here’s how to adapt the system while keeping it simple:
 
 ```mermaid
 flowchart TD
@@ -225,8 +224,6 @@ flowchart TD
 4. **API Security**:
    - Validate LINE’s ID tokens on every request if sensitive data is accessed.
 
----
-
 ### Architecture Notes
 
 - **Shared APIs**: The same backend endpoints serve Android, Web, and LINE MiniApp (just differ in auth).
@@ -234,8 +231,6 @@ flowchart TD
 - **Limitations**:
   - LINE MiniApps can’t run background tasks (sync must be triggered manually).
   - No push notifications unless you use LINE’s messaging API.
-
----
 
 ### When to Use Firebase
 
@@ -268,9 +263,6 @@ Would you like me to draft a sample LINE MiniApp UI or the security rules for Fi
 
 Yes, you can absolutely use **FastAPI** for the backend while integrating **LINE Login SDK**. FastAPI’s async support and simplicity make it a great choice for this use case. Here’s how to adapt the architecture:
 
----
-
-### **FastAPI + LINE Login Architecture**
 ```mermaid
 flowchart TD
     LINE_MiniApp -->|API Calls| FastAPI
@@ -279,8 +271,6 @@ flowchart TD
     FastAPI --> Database[(PostgreSQL/Firestore)]
     FastAPI --> LINE_API[LINE Login API]
 ```
-
----
 
 ### **Key Implementation Steps**
 
@@ -346,7 +336,7 @@ def create_jwt(user_id: str):
 
 ---
 
-### **Required Adjustments to Your Architecture**
+### Required Adjustments to Your Architecture
 
 #### **1. Database Schema**
 - Add a `line_user_id` column to your `Users` table:
@@ -354,7 +344,7 @@ def create_jwt(user_id: str):
   ALTER TABLE users ADD COLUMN line_user_id VARCHAR(64) UNIQUE;
   ```
 
-#### **2. API Security**
+#### 2. API Security
 - Protect endpoints using FastAPI’s **OAuth2PasswordBearer** (for Android/Web) and **LINE token validation** (for MiniApp):
   ```python
   from fastapi import Depends, HTTPException
@@ -370,7 +360,7 @@ def create_jwt(user_id: str):
           return decode_jwt(token)  # Your existing JWT logic
   ```
 
-#### **3. LINE MiniApp Frontend**
+#### 3. LINE MiniApp Frontend
 - Initialize LIFF and pass the LINE access token to FastAPI:
   ```javascript
   liff.init({ liffId: "YOUR_LIFF_ID" }).then(() => {
@@ -383,7 +373,7 @@ def create_jwt(user_id: str):
 
 ---
 
-### **Pros and Cons of FastAPI for This Use Case**
+### Pros and Cons of FastAPI for This Use Case
 | **Pros**                                      | **Cons**                                  |
 |-----------------------------------------------|------------------------------------------|
 | Async support (efficient for LINE API calls)  | No built-in admin panel (unlike Django)  |
@@ -423,4 +413,162 @@ def create_jwt(user_id: str):
 - If you need **Firebase**: Replace FastAPI with Firebase Functions + Firestore.
 
 Would you like a detailed FastAPI middleware example for handling both LINE and JWT auth? Or a sample Android-to-FastAPI communication flow?
+
+---
+
+## Detailed FastAPI middleware example to handle both LINE and JWT authentication
+
+Here's a detailed **FastAPI middleware** example that handles both **LINE Login** and traditional **JWT authentication** in a single pipeline, ensuring secure access for your web/mobile apps (JWT) and LINE MiniApp users (LINE tokens):
+
+---
+
+### **1. Setup: Install Dependencies**
+```bash
+pip install fastapi python-jose[cryptography] httpx python-multipart "uvicorn[standard]"
+```
+
+---
+
+### **2. Auth Middleware (Complete Example)**
+```python
+from fastapi import FastAPI, Depends, HTTPException, Request, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from jose import JWTError, jwt
+from pydantic import BaseModel
+import httpx
+from typing import Optional
+
+# Config (store these securely in environment variables)
+SECRET_KEY = "your-secret-key"  # For JWT signing
+ALGORITHM = "HS256"
+LINE_CLIENT_ID = "YOUR_LINE_CHANNEL_ID"
+LINE_ISSUER = "https://access.line.me"
+
+app = FastAPI()
+security = HTTPBearer()
+
+# --- Models ---
+class User(BaseModel):
+    id: str
+    line_user_id: Optional[str] = None  # Only for LINE users
+
+# --- LINE Token Validation ---
+async def verify_line_token(token: str) -> User:
+    try:
+        # LINE's token introspection endpoint
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://api.line.me/oauth2/v2.1/verify",
+                params={"access_token": token}
+            )
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid LINE token")
+            
+            line_profile = response.json()
+            if line_profile.get("client_id") != LINE_CLIENT_ID:
+                raise HTTPException(status_code=401, detail="Token audience mismatch")
+            
+            return User(id=line_profile["sub"], line_user_id=line_profile["sub"])
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=f"LINE token verification failed: {str(e)}")
+
+# --- JWT Validation ---
+async def verify_jwt(token: str) -> User:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid JWT payload")
+        return User(id=user_id)
+    except JWTError as e:
+        raise HTTPException(status_code=401, detail=f"JWT validation failed: {str(e)}")
+
+# --- Unified Auth Middleware ---
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request
+) -> User:
+    token = credentials.credentials
+    
+    # Check if token is from LINE (starts with "LINE ") or is a JWT
+    if token.startswith("LINE "):
+        line_token = token.split(" ")[1]
+        return await verify_line_token(line_token)
+    else:
+        return await verify_jwt(token)
+
+# --- Protected Route Example ---
+@app.get("/protected-data")
+async def protected_data(user: User = Depends(get_current_user)):
+    return {
+        "message": f"Hello, {user.id} (LINE: {user.line_user_id or 'N/A'})",
+        "data": ["your", "protected", "items"]
+    }
+```
+
+---
+
+### **3. Client-Side Usage**
+#### **For LINE MiniApp (JavaScript)**:
+```javascript
+// After LINE Login, send token with "LINE " prefix
+fetch("https://your-api.com/protected-data", {
+  headers: {
+    "Authorization": "LINE <LINE_ACCESS_TOKEN>"
+  }
+});
+```
+
+#### **For Web/Android (JWT)**:
+```javascript
+// After traditional login, send JWT
+fetch("https://your-api.com/protected-data", {
+  headers: {
+    "Authorization": "Bearer <JWT_TOKEN>"
+  }
+});
+```
+
+---
+
+### **4. Key Features**
+1. **Dual Auth Support**:
+   - Detects `LINE <token>` or `Bearer <jwt>` automatically.
+   - Validates against LINE's API or local JWT secret.
+
+2. **Security**:
+   - Uses HTTPS-only cookies (adjust `HTTPBearer` as needed).
+   - LINE tokens are validated in real-time (no caching).
+
+3. **Extensible**:
+   - Add more auth providers (e.g., Google) by extending the middleware.
+
+---
+
+### **5. Error Handling**
+- **401 Unauthorized** for invalid/missing tokens.
+- **403 Forbidden** can be added for role-based checks (e.g., `user.is_admin`).
+
+---
+
+### **6. Testing**
+Test with `curl`:
+```bash
+# JWT Test
+curl -H "Authorization: Bearer YOUR_JWT" http://localhost:8000/protected-data
+
+# LINE Test
+curl -H "Authorization: LINE YOUR_LINE_TOKEN" http://localhost:8000/protected-data
+```
+
+---
+
+### **7. Optimization Tips**
+- **Cache LINE token validation** (e.g., Redis) to reduce API calls.
+- **Use FastAPI's `BackgroundTasks`** for non-blocking LINE validation.
+- **Add rate limiting** (e.g., `slowapi`) to prevent abuse.
+
+---
+
+This middleware keeps your architecture clean while supporting both authentication flows. Would you like me to extend it with role-based access control (RBAC) or SQLAlchemy user fetching?
 
