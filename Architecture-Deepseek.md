@@ -69,7 +69,7 @@ Would you like me to elaborate on any specific part (e.g., database schema detai
 
 ---
 
-## Deepseek Recommended Android-First Architecture
+## Android-First Architecture
 
 I followed-up the question by asking:
 
@@ -77,7 +77,7 @@ I followed-up the question by asking:
 
 The Android-only focus simplifies some aspects of your architecture while keeping the core structure intact. Here are the key adjustments and optimizations:
 
-### **Revised Architecture (Android-First)**
+### Revised Architecture (Android-First)
 ```mermaid
 flowchart TD
     A[Android App] --> B[Backend API]
@@ -85,7 +85,8 @@ flowchart TD
     B --> D[(Database)]
 ```
 
-### **Key Changes & Optimizations**
+### Key Changes & Optimizations
+
 1. **Mobile Development**:
    - **Use Kotlin (Native Android)** instead of React Native/Flutter since cross-platform isn’t needed.
    - **Jetpack Compose** for modern UI with less boilerplate.
@@ -117,7 +118,8 @@ If you foresee:
 - Complex analytics → Keep Django/PostgreSQL.
 - Web app as primary interface → No change.
 
-### **Recommended Stack (Android-Centric)**
+### Recommended Stack (Android-Centric)
+
 | Component       | Technology Choices                     |
 |-----------------|---------------------------------------|
 | **Android**     | Kotlin + Jetpack Compose + Room       |
@@ -125,7 +127,7 @@ If you foresee:
 | **Database**    | Firestore **or** PostgreSQL           |
 | **Web**         | React (if kept simple) or Django HTML |
 
-### **Implementation Tips**
+### Implementation Tips
 
 1. **Offline Support**:
    - Design the Android app to store readings locally first, then sync in background.
@@ -142,3 +144,118 @@ If you foresee:
        serializer_class = ReadingSerializer
        filterset_fields = ['source_id', 'timestamp']
    ```
+
+## Architecture including LINE Mini-App
+
+Integrating **LINE MiniApp** (a lightweight app within the LINE messenger) into your architecture is feasible with minor adjustments. Here’s how to adapt the system while keeping it simple:
+
+---
+
+### Revised Architecture for LINE MiniApp Support
+
+```mermaid
+flowchart TD
+    LINE_MiniApp -->|API Calls| Backend
+    Android_App -->|API Calls| Backend
+    Web -->|API Calls| Backend
+    Backend --> Database[(PostgreSQL/Firestore)]
+```
+
+#### Key Changes for LINE MiniApp Compatibility
+
+1. **Authentication**:
+   - Replace traditional email/password auth with **LINE Login** (OAuth 2.0).
+   - Users authenticate via their LINE accounts, and your backend verifies tokens from LINE’s API.
+   - Store LINE user IDs (`userId`) in your `Users` table instead of emails.
+
+2. **Backend Adjustments**:
+   - Add a **LINE Login callback endpoint** (e.g., `/api/auth/line/callback`).
+   - Modify existing APIs to accept LINE’s `userId` instead of internal user IDs (or map them internally).
+
+3. **LINE MiniApp-Specific Optimizations**:
+   - **Lightweight API responses**: LINE MiniApps run in a restricted environment, so minimize payload size (use pagination for readings).
+   - **No offline support**: Unlike native Android, MiniApps can’t store data locally persistently.
+
+4. **Database**:
+   - No schema changes needed, but ensure `Users` table has a `line_user_id` column.
+
+---
+
+### Modified Tech Stack Recommendations
+
+| Component       | Technology Choices                                                                 |
+|-----------------|-----------------------------------------------------------------------------------|
+| **LINE MiniApp**| LINE’s JavaScript SDK + React/Vue for UI                                          |
+| **Backend**     | Django/Node.js with **LINE Login SDK** (e.g., `line-login` for Node.js)           |
+| **Auth**        | LINE Login (primary), keep Firebase/JWT as fallback for Android/Web if needed     |
+| **Database**    | Unchanged (PostgreSQL or Firestore)                                               |
+
+---
+
+### Implementation Steps
+
+1. **Set Up LINE Developer Account**:
+   - Register your MiniApp at [LINE Developers Console](https://developers.line.biz/).
+   - Get `Channel ID` and `Channel Secret` for OAuth.
+
+2. **Backend Auth Flow**:
+   ```python
+   # Django Example (simplified)
+   from linebot import LineBotApi
+
+   def line_login_callback(request):
+       code = request.GET.get('code')
+       line_bot_api = LineBotApi('YOUR_CHANNEL_ACCESS_TOKEN')
+       profile = line_bot_api.get_profile(code)
+       user, _ = User.objects.get_or_create(line_user_id=profile.user_id)
+       return JsonResponse({'token': generate_jwt(user)})
+   ```
+
+3. **MiniApp Frontend (JavaScript)**:
+   ```javascript
+   // Initialize LINE SDK
+   liff.init({ liffId: 'YOUR_LIFF_ID' })
+     .then(() => {
+       if (!liff.isLoggedIn()) liff.login();
+       const lineUserId = liff.getContext().userId;
+       // Send userId to your backend to get readings
+     });
+   ```
+
+4. **API Security**:
+   - Validate LINE’s ID tokens on every request if sensitive data is accessed.
+
+---
+
+### Architecture Notes
+
+- **Shared APIs**: The same backend endpoints serve Android, Web, and LINE MiniApp (just differ in auth).
+- **Data Isolation**: Ensure all queries filter by `line_user_id` (e.g., `GET /readings` returns only the current user’s data).
+- **Limitations**:
+  - LINE MiniApps can’t run background tasks (sync must be triggered manually).
+  - No push notifications unless you use LINE’s messaging API.
+
+---
+
+### When to Use Firebase
+
+If you want to skip backend development:
+
+1. Use **Firebase Auth** with LINE Login integration.
+2. Store data in **Firestore** with security rules like:
+   ```javascript
+   match /homes/{homeId} {
+     allow read, write: if request.auth != null && resource.data.owner == request.auth.uid;
+   }
+   ```
+
+### Suggested Changes Summary
+
+| Original Component | Adjustment for LINE MiniApp                     |
+|--------------------|-------------------------------------------------|
+| Auth System        | Replace with LINE Login                         |
+| APIs               | Add `line_user_id` to queries                   |
+| Android App        | Unchanged (can keep separate auth if needed)    |
+| Web                | Unchanged                                       |
+
+Would you like me to draft a sample LINE MiniApp UI or the security rules for Firestore?
