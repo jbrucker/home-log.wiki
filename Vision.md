@@ -1,5 +1,5 @@
 An application to record numerical data around the home, such as electric and water meter readings.
-The goal is to be able to quickly and easily record data so that I or others can view it online.
+The goal is to be able to quickly and easily record data so that the home other or others can view it online.
 
 ## Major Features
 
