@@ -3,21 +3,10 @@ The goal is to be able to quickly and easily record data so that I or others can
 
 ## Major Features
 
-* Can define multiple data sources such as "Electric Meter" or "Water Meter".  
-* Data sources may include additional information to describe or differentiate the source, such as place name & address, PEA meter number, or a thumbnail photo.
-* For each data source, an authorized user can input value(s) with a date/time, such as electric meter reading.
-* An authorized user can view and edit past input values.
-* Authentication of users, preferably using OAuth or LINE.
-* Log all access to the application. 
-* Record or regularly export all logs to an external location in a way that prevents deletion of logs.
-
-## Platform Requirements
-
-Needs both a mobile and web-based interface.
-
-## Aspirational Features (Nice to Have)
-
-* Graph of data for a selected period.
-* Sort and filter data, such as filter by date range.
-* Export data to a file or other device.
-* Monitor and block suspicious or excessive use.
+* A user can define multiple data sources such as "Electric Meter" or "Water Meter".  
+* A data source has a name, description, and a series of numerical data values each with a date/time stamp.
+* An authorized user can view and edit all past data values, such as electric meter readings.
+* A user can grant access to the data source to others.
+* A user can see only the data sources he created or has been granted access to.
+* Logs are regularly exported, either manually or automatically, to an external location in a way that prevents deletion of logs in case of a security breach.
+* The application has both a web-based interface and a LINE interface using a LINE MiniApp or LINE LIFF app.
