@@ -216,7 +216,9 @@ CREATE INDEX ON audit_logs(event_time);
 
 ### Deepseek
 
-Deepseek did not offer rationale for its schema, but on prompting it replied the following:
+Deepseek did not offer rationale for its schema.  See [Rationale Q-and-A](#rationale-q-and-a) below for Deepseek answers to specific questions.
+
+
 
 ### ChatGPT's Rationale
 
@@ -227,13 +229,8 @@ Deepseek did not offer rationale for its schema, but on prompting it replied the
 
 This schema is designed to satisfy the core and aspirational requirements—tracking multiple sources per user, sharing access, rich metadata, and immutable audit logs—while remaining straightforward to implement and extend.
 
-## Security Considerations
 
-Here's the **Security Considerations** section reformatted for clarity and emphasis:
-
----
-
-### **Security Considerations**  
+## **Security Considerations**  
 
 1. **Token Storage**
    - Encrypt access/refresh tokens in database
@@ -265,6 +262,7 @@ Here's the **Security Considerations** section reformatted for clarity and empha
                            |
 
 ### **Key Additions for LINE/Google Auth**
+
 1. **LINE-Specific**  
    - Verify the `nonce` parameter to prevent CSRF  
    - Check `client_id` matches your LINE Channel ID  
@@ -283,3 +281,40 @@ Here's the **Security Considerations** section reformatted for clarity and empha
      "scope": "read:data write:data"
    }
    ```
+
+## Rationale Q-and-A
+
+Q: Why use UUID for ID fields instead of SERIAL?
+
+Deepseek:
+
+UUID Pros:
+1. Global Uniqueness: safe for distributed systems, e.g. mobile apps with offline data sync
+2. Avoid lock contention when multiple users create records simultaneously
+3. Obfuscation: harder to scan/guess, e.g. `/users/a1b2c3d4-xxx` vs `/users/102`
+4. Merge friendly: no id collisions if merge databases
+
+UUID Cons:
+1. More storage: 16 bytes for UUID versus 4 bytes for SERIAL
+2. Index fragmentation.  Use `UUIDv7` (time ordered) to improve index locality.
+   Example for PostgreSQL 14+:
+   ```sql
+   reading_id UUID  DEFAULT uuid_generate_v7() PRIMARY KEY,
+   ```
+3. Readability - hard for humans to read. For this app, ids would not normally be displayed.
+
+When to prefer SERIAL:
+1. Small, single-server app
+2. Tables with less than 100K records
+3. Where integer joins are critical for performance
+
+If using UUID, then to optimize for analytics use:
+```sql
+   -- Add a SERIAL column for internal reporting
+   ALTER TABLE readings ADD COLUMN reading_number SERIAL;
+```
+**Deepseek Recommendation for HomeLog:** Stick with UUIDs because:
+
+- Your `user_source_access` table benefits from collision-safe distributed writes
+- Mobile clients may generate IDs offline (readings)
+- Future-proof for scaling (sharding, multi-region)
