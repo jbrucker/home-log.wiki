@@ -133,15 +133,17 @@ Note: the comment is inconsistent with early code that claimed UUIDv7 supported 
    CREATE TABLE users {
       id     UUID PRIMARY KEY  DEFAULT uuid_nil(),   -- placeholder
    ```
-   in Python using the `psycopg2` extension, generate a ULID, convert it to a uuid.UUID, and insert into a new user row in database:
-   ```python
+
+In Python using the `psycopg2` extension, generate a ULID, convert it to a uuid.UUID, and insert into a new user row in database:
+```python
+# Requires extra package for "ulid"
 import ulid
 import uuid
 import psycopg2
 from psycopg2.extras import register_uuid
 
 # 1) Generate a new ULID
-new_ulid = ulid.new()
+new_ulid = ulid.new()      # WRONG!  Should be:  ulid.ULID()
 
 # 2) Convert ULID bytes to UUID
 #    This treats the 128-bit ULID payload as a UUID.
@@ -176,7 +178,7 @@ cur.execute(
 conn.commit()
 cur.close()
 conn.close()
-   ```
+```
 
 ### Which approach to choose?
 
@@ -187,3 +189,11 @@ conn.close()
 All three approaches preserve lexicographic sort-order by timestamp and global uniqueness. 
 
 For a managed Supabase deployment, you can either install the extension via their SQL editor (if they support it) or default to the CHAR(26) column strategy.
+
+### Which Python Package for ULID Support?
+
+ChatGPT and Deepseek disagree.  One of these:
+
+- `ulid-py`.  `pip install ulid`
+- `ulid2` (More actively maintained, additional functions)
+- `python-ulid`  Deepseek suggested this. Not sure.
