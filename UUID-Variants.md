@@ -10,15 +10,15 @@ Below is a comparison of their structure, properties, privacy considerations, an
 | Feature                  | UUIDv1                                                              | UUIDv7                                                          | ULID                                                                                       |
 | ------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Specification        | RFC 4122                                                            | IETF draft (UUIDv7, time-ordered)                               | [ULID spec](https://github.com/ulid/spec)                                                  |
-| Bit Layout           | 60 bits timestamp + 48 bits node + 14 bits sequence                 | 48 bits timestamp + 74 bits randomness + 6 bits version/variant | 48 bits timestamp + 80 bits randomness                                                     |
+| Bit Layout           | 60 bit timestamp + 48 bit node id + 14 bit sequence                 | 48 bit timestamp + 74 bit random + 6 bit version/variant | 48 bit timestamp + 80 bit random                                                     |
 | Timestamp Resolution | 100 ns increments since 1582-10-15                                  | 1 ms since Unix epoch (1970-01-01)                              | 1 ms since Unix epoch                                                                      |
 | Lexicographic Order  | Yes, if compared as raw bytes                                   | Yes, natural time ordering                                  | Yes, sorts by timestamp then random                                                    |
-| Global Uniqueness    | Yes (node/MAC + sequence)                                           | Yes (timestamp + random)                                        | Yes (timestamp + random)                                                                   |
-| Privacy              | Leaks MAC or machine identifier                                     | No machine identifier; only time + random                       | No machine identifier; only time + random                                                  |
+| Global Uniqueness    | Yes (node/MAC + sequence)        | Yes, almost surely           | Yes, almost surely                                                                   |
+| Privacy              | Leaks MAC or machine identifier  | No machine identifier; only time + random                       | No machine identifier; only time + random                          |
 | Spoof Resistance     | Weak (MAC can be spoofed; collisions if clock moves backward)       | Stronger (random cushion; monotonic if implemented carefully)   | Strong (monotonic cushion; collision risk only within same ms and same monotonic sequence) |
-| Size on Disk/Index   | 16 bytes                                                            | 16 bytes                                                        | 16 bytes                                                                                   |
-| Ease of Generation   | Widely supported in standard libraries                              | Emerging support; requires up-to-date libraries                 | Widely supported (multiple languages)                                                      |
-| Postgres Support     | Native `uuid-ossp`    | PG `pg_uuidv7` extension    | User-added Extension `pg_ulid` | 
+| Size on Disk/Index   | 16 bytes              | 16 bytes   | 16 bytes                        |
+| Ease of Generation   | Widely supported in standard libraries  | Emerging support; requires up-to-date libraries                 | Widely supported (multiple languages)       |
+| Postgres Support     | Native `uuid-ossp`    | PG `pg_uuidv7` extension    | 3rd Party Extension `pg_ulid` | 
 | Use-Cases            | Legacy systems; when backward compatibility with UUIDv1 is required | New applications needing RFC-style UUIDs with time order        | Time-sortable IDs with simple spec; especially JS/browser use                              |
 
 ---
