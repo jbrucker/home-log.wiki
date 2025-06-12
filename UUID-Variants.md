@@ -17,6 +17,7 @@ Below is a  comparison highlighting their structure, properties, privacy conside
 | Spoof Resistance     | Weak (MAC can be spoofed; collisions if clock moves backward)       | Stronger (random cushion; monotonic if implemented carefully)   | Strong (monotonic cushion; collision risk only within same ms and same monotonic sequence) |
 | Size on Disk/Index   | 16 bytes                                                            | 16 bytes                                                        | 16 bytes                                                                                   |
 | Ease of Generation   | Widely supported in standard libraries                              | Emerging support; requires up-to-date libraries                 | Widely supported (multiple languages)                                                      |
+| Postgres Support     | Native `uuid-ossp`    | PG `pg_uuidv7` extension    | User-added Extension `pg_ulid` | 
 | Use-Cases            | Legacy systems; when backward compatibility with UUIDv1 is required | New applications needing RFC-style UUIDs with time order        | Time-sortable IDs with simple spec; especially JS/browser use                              |
 
 ---
@@ -76,7 +77,30 @@ Below is a  comparison highlighting their structure, properties, privacy conside
 
 If you’re storing and indexing large, time-ordered logs (e.g. meter readings), time-ordered IDs (UUIDv7 or ULID) help keep your B-tree indexes hot at the “right” end—minimizing page splits and improving insert throughput. For most new projects, ULID is often the easiest to adopt; if you need strict UUID compatibility, go with UUIDv7.
 
-## Postres Support
+
+## Postgres Support for UUIDv7
+
+Postgres has a built-in extension for UUIDv7:
+
+```sql
+-- Install extension (requires PostgreSQL 16+ or pg_uuidv7 extension)
+CREATE EXTENSION IF NOT EXISTS pg_uuidv7;
+
+-- Table definition
+CREATE TABLE readings (
+    id UUID DEFAULT uuid_generate_v7() PRIMARY KEY,
+    source_id UUID NOT NULL,
+    value FLOAT NOT NULL,
+    timestamp TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Index for time-sorted queries
+CREATE INDEX idx_readings_id ON readings (id);  -- Sorted by time implicitly
+```
+
+Note: the comment is inconsistent with early code that claimed UUIDv7 supported in PostgreSQL 14+.
+
+## Postgres Support for ULID
 
 **ULID** is not a built-in type in PostgreSQL.  There are several ways to implement it in PostgreSQL:
 
