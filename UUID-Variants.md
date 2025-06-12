@@ -75,3 +75,90 @@ Below is a  comparison highlighting their structure, properties, privacy conside
 ### Practical Tip
 
 If you’re storing and indexing large, time-ordered logs (e.g. meter readings), time-ordered IDs (UUIDv7 or ULID) help keep your B-tree indexes hot at the “right” end—minimizing page splits and improving insert throughput. For most new projects, ULID is often the easiest to adopt; if you need strict UUID compatibility, go with UUIDv7.
+
+## Postres Support
+
+**ULID** is not a built-in type in PostgreSQL.  There are several ways to implement it in PostgreSQL:
+
+1. `pg_ulid` (or similar) Postgres extension adds a true ULID column type and generator functions (`ulid_generate()` and `gen_ulid()`):
+   ```sql
+   -- As superuser install the extension in your database
+   CREATE EXTENSION IF NOT EXISTS pg_ulid;
+
+   -- Usage in a table
+   CREATE TABLE users {
+      id     ulid    PRIMARY KEY DEFAULT ulid_generate(),
+   ```
+
+2. Store ULIDs as a Fixed-Length String.    
+   In Database:
+   ```sql
+   CREATE TABLE users {
+      id     CHAR(26) PRIMARY KEY,
+   ```
+   in FastAPI:
+   ```python
+   user_id = str(ulid.new())
+   # pass user_id to INSERT commands for users
+   ```
+
+3. Store ULIDs in the UUID Type
+   In Database:
+   ```sql
+   CREATE TABLE users {
+      id     UUID PRIMARY KEY  DEFAULT uuid_nil(),   -- placeholder
+   ```
+   in Python using the `psycopg2` extension, generate a ULID, convert it to a uuid.UUID, and insert into a new user row in database:
+   ```python
+import ulid
+import uuid
+import psycopg2
+from psycopg2.extras import register_uuid
+
+# 1) Generate a new ULID
+new_ulid = ulid.new()
+
+# 2) Convert ULID bytes to UUID
+#    This treats the 128-bit ULID payload as a UUID.
+new_uuid = uuid.UUID(bytes=new_ulid.bytes)
+
+# 3) (Optional) Register UUID adapter so psycopg2 knows how to send uuid.UUID
+register_uuid()
+
+# 4) Connect to your Postgres database
+conn = psycopg2.connect(
+    dbname="your_db",
+    user="your_user",
+    password="your_password",
+    host="your_host",
+    port=5432,
+)
+cur = conn.cursor()
+
+# 5) Insert the new user
+cur.execute(
+    """
+    INSERT INTO users (id, email, display_name, created_at)
+    VALUES (%s, %s, %s, NOW())
+    """,
+    (
+        new_uuid,                   # will be sent as PostgreSQL UUID
+        "alice@example.com",
+        "Alice Doe",
+    ),
+)
+
+conn.commit()
+cur.close()
+conn.close()
+   ```
+
+### Which approach to choose?
+
+- For simplicity and full ULID semantics inside the database, install a ULID extension (`pg_ulid`).
+- For tight control or if you can’t install extensions on a managed service, store ULIDs as CHAR(26) and generate them in FastAPI.
+- If you already rely heavily on UUID and want to reuse indexes and tooling, pack ULIDs into UUID columns with application-level conversion.
+
+All three approaches preserve lexicographic sort-order by timestamp and global uniqueness. 
+
+For a managed Supabase deployment, you can either install the extension via their SQL editor (if they support it) or default to the CHAR(26) column strategy.
