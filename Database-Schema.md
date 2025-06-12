@@ -1,27 +1,33 @@
 Database schema for a PostgreSQL database.
 
+
+# Schema Suggested by AI Tools
+
+> Note: Deepseek does not align schema elements in columns as shown below, which is much easier to read.
+> Next time I would ask it to do this.  ChatGPT prints column-aligned schema code as shown here.
+
 ## 1. Users
 
 Deepseek:
 ```sql
 CREATE TABLE users (
-    user_id       UUID PRIMARY KEY,
-    username      VARCHAR(50) UNIQUE,
+    user_id       UUID         PRIMARY KEY,
+    username      VARCHAR(50)  UNIQUE,
     email         VARCHAR(100) UNIQUE,
     password_hash VARCHAR(255), -- Only for local authentication (optional)
-    created_at    TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    last_login    TIMESTAMP WITH TIME ZONE,
-    is_active     BOOLEAN DEFAULT TRUE
+    created_at    TIMESTAMP    WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    last_login    TIMESTAMP    WITH TIME ZONE,
+    is_active     BOOLEAN      DEFAULT TRUE
 );
 ```
 
 ChatGPT
 ```sql
 CREATE TABLE users (
-  id             SERIAL       PRIMARY KEY,
-  email          VARCHAR(255) UNIQUE NOT NULL,
+  id             SERIAL        PRIMARY KEY,
+  email          VARCHAR(255)  UNIQUE NOT NULL,
   display_name   VARCHAR(100),
-  created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+  created_at     TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 ```
 
@@ -33,16 +39,16 @@ Deepseek:
 ```sql
 -- Separate table for OAuth identities
 CREATE TABLE user_oauth_identities (
-    identity_id       UUID PRIMARY KEY,
-    user_id           UUID REFERENCES users(user_id) ON DELETE CASCADE,
-    provider          VARCHAR(20) NOT NULL CHECK (provider IN ('line', 'google')),
-    provider_user_id  VARCHAR(100) NOT NULL, -- LINE or Google's unique ID
+    identity_id       UUID          PRIMARY KEY,
+    user_id           UUID          REFERENCES users(user_id) ON DELETE CASCADE,
+    provider          VARCHAR(20)   NOT NULL CHECK (provider IN ('line', 'google')),
+    provider_user_id  VARCHAR(100)  NOT NULL, -- LINE or Google's unique ID
     email             VARCHAR(100), -- From provider
     name              VARCHAR(100), -- From provider
-    profile_image     TEXT, -- URL to avatar
-    access_token      TEXT, -- Encrypted
-    refresh_token     TEXT, -- Encrypted
-    token_expiry      TIMESTAMP WITH TIME ZONE,
+    profile_image     TEXT,         -- URL to avatar
+    access_token      TEXT,         -- Encrypted
+    refresh_token     TEXT,         -- Encrypted
+    token_expiry      TIMESTAMP     WITH TIME ZONE,
     UNIQUE(provider, provider_user_id) -- One identity per provider
 );
 ```
@@ -65,14 +71,15 @@ CREATE TABLE auth_identities (
 Deekseek:
 ```sql
 CREATE TABLE homes (
-    home_id           UUID PRIMARY KEY,
-    name              VARCHAR(100) NOT NULL,
+    home_id           UUID          PRIMARY KEY,
+    name              VARCHAR(100)  NOT NULL,
     address           TEXT,
     timezone          VARCHAR(50) DEFAULT 'UTC',
     created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     created_by        UUID REFERENCES users(user_id)
 );
 ```
+
 ChatGPT:  No table suggested
 
 ## 3. Data Sources
@@ -80,15 +87,15 @@ ChatGPT:  No table suggested
 Deepseek:
 ```sql
 CREATE TABLE data_sources (
-    source_id      UUID PRIMARY KEY,
-    name           VARCHAR(100) NOT NULL,
+    source_id      UUID          PRIMARY KEY,
+    name           VARCHAR(100)  NOT NULL,
     description    TEXT,
-    source_type    VARCHAR(50) NOT NULL,  -- 'electric', 'water', 'gas', etc.
-    unit           VARCHAR(20) NOT NULL,         -- 'kWh', 'gallons', 'm³', etc.
-    home_id        UUID REFERENCES homes(home_id) ON DELETE SET NULL,  -- Optional association
-    is_public      BOOLEAN DEFAULT FALSE,
-    created_at     TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    created_by     UUID REFERENCES users(user_id)
+    source_type    VARCHAR(50)   NOT NULL,  -- 'electric', 'water', 'gas', etc.
+    unit           VARCHAR(20)   NOT NULL,         -- 'kWh', 'gallons', 'm³', etc.
+    home_id        UUID          REFERENCES homes(home_id) ON DELETE SET NULL,  -- Optional association
+    is_public      BOOLEAN       DEFAULT FALSE,
+    created_at     TIMESTAMP     WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by     UUID          REFERENCES users(user_id)
 );
 ```
 
@@ -96,15 +103,15 @@ ChatGPT:
 ```sql
 -- A “meter” or other data‐source
 CREATE TABLE data_sources (
-  id             SERIAL       PRIMARY KEY,
-  owner_id       INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name           VARCHAR(100) NOT NULL,
+  id             SERIAL        PRIMARY KEY,
+  owner_id       INTEGER       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name           VARCHAR(100)  NOT NULL,
   description    TEXT,
   place_name     VARCHAR(200),
   address        TEXT,
   meter_number   VARCHAR(100),
   thumbnail_url  TEXT,
-  created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+  created_at     TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 ```
 
@@ -142,3 +149,137 @@ CREATE TABLE data_entries (
 );
 CREATE INDEX ON data_entries(source_id, recorded_at);
 ```
+
+## 5. Permissions
+
+A Many-to-Many Relationship between Users and Data Sources
+
+Deepseek:
+```sql
+CREATE TABLE user_source_access (
+    access_id     UUID        PRIMARY KEY,
+    user_id       UUID        REFERENCES users(user_id)          ON DELETE CASCADE,
+    source_id     UUID        REFERENCES data_sources(source_id) ON DELETE CASCADE,
+    access_level  VARCHAR(20) NOT NULL CHECK (access_level IN ('read', 'write', 'admin')),
+    granted_at    TIMESTAMP   WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    granted_by    UUID        REFERENCES users(user_id),
+    UNIQUE(user_id, source_id)  -- Ensures one access record per user-source combination
+);
+```
+
+ChatGPT:
+```sql
+-- Grant view/edit rights on a data_source to other users
+CREATE TABLE source_permissions (
+  user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source_id    INTEGER     NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  can_edit     BOOLEAN     NOT NULL DEFAULT FALSE,
+  granted_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, source_id)
+);
+```
+
+## 6. Optional Data Validators
+
+Only ChatGPT suggested this.
+> Actual data validation may be more complex, such as requiring non-decreasing values.
+
+```sql
+-- e.g. enforce min/max or pattern checks before inserting entries
+CREATE TABLE data_validators (
+  id             SERIAL      PRIMARY KEY,
+  source_id      INTEGER     NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  min_value      NUMERIC,
+  max_value      NUMERIC,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+## 7. Audit Logging
+
+Only ChatGPT suggested this table.
+```sql
+-- Log all access, creations, and edits in an append-only table
+CREATE TABLE audit_logs (
+  id             SERIAL       PRIMARY KEY,
+  user_id        INTEGER      REFERENCES users(id),
+  source_id      INTEGER      REFERENCES data_sources(id),
+  entry_id       INTEGER      REFERENCES data_entries(id),
+  event_type     VARCHAR(50)  NOT NULL,        -- e.g. 'view_source', 'create_entry', 'update_entry'
+  event_time     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  details        JSONB        NOT NULL        -- e.g. { "old_value": 123, "new_value": 125 }
+);
+CREATE INDEX ON audit_logs(event_time);
+```
+
+## Rationale
+
+### Deepseek
+
+Deepseek did not offer rationale for its schema, but on prompting it replied the following:
+
+### ChatGPT's Rationale
+
+* **Timezones**: All timestamps use `TIMESTAMPTZ` to preserve exact moments.
+* **Foreign-key cascades**: Deleting a user or source automatically removes related records.
+* **Indexes**: Add additional indexes as needed (e.g. `on audit_logs(user_id)` or `data_entries(created_by)`).
+* **Triggers**: You can implement triggers on data_entries to enforce validator rules (using `data_validators`) and to write audit records automatically.
+
+This schema is designed to satisfy the core and aspirational requirements—tracking multiple sources per user, sharing access, rich metadata, and immutable audit logs—while remaining straightforward to implement and extend.
+
+## Security Considerations
+
+Here's the **Security Considerations** section reformatted for clarity and emphasis:
+
+---
+
+### **Security Considerations**  
+
+1. **Token Storage**
+   - Encrypt access/refresh tokens in database
+   - Use HTTP-only, Secure-Flag cookies for web JWTs
+   - Android: Store in `EncryptedSharedPreferences` 
+   - **Rationale**:  Prevents token theft via XSS attacks or database breaches                     |
+2. **Token Validation**
+   - Verify LINE/Google ID tokens on backend
+   - Set JWT expiration (e.g., 1 hour for access, 7 days for refresh)
+   - **Rationale**:  Mitigates replay attacks and limits exposure                                  |
+3. **Data Access**
+   - Row-Level Security (RLS) in PostgreSQL:    
+    ```sql
+    CREATE POLICY user_source_access
+    ON readings USING (source_id IN (
+         SELECT source_id FROM user_source_access WHERE user_id = current_user_id()
+                      )   ); 
+   - **Rationale**: Enforces "users can only access sources they have permissions for" at DB level
+4. **API Security**
+   - Rate-limiting (e.g., 100 requests/minute)
+   - CORS restricted to your domains
+   - HSTS headers enforced
+   - **Rationale**: Prevents brute-force attacks and unauthorized cross-origin access             |
+5. **OAuth Hardening** 
+   - Store client secrets in environment variables
+   - Validate `redirect_uri` strictly
+   - Use PKCE for mobile apps 
+   - **Rationale**: Blocks OAuth injection and redirect hijacking                                 |
+                           |
+
+### **Key Additions for LINE/Google Auth**
+1. **LINE-Specific**  
+   - Verify the `nonce` parameter to prevent CSRF  
+   - Check `client_id` matches your LINE Channel ID  
+
+2. **Google-Specific**  
+   - Validate `hd` (hosted domain) parameter if restricting to organizational emails  
+   - Use `prompt=select_account` to prevent accidental session reuse  
+
+3. **Unified JWT Claims**  
+   Include both authentication methods in your JWT:  
+   ```json
+   {
+     "sub": "user_123",
+     "auth_provider": "line|google",
+     "auth_time": 1625097600,
+     "scope": "read:data write:data"
+   }
+   ```
