@@ -18,6 +18,15 @@
 * The application and database can be deployed to a cloud service or VPS.
 * Design and implementation should not be tightly coupled to vendor-specific technology to avoid vendor lock-in.
 
+## Data and Access Requirements
+
+* A data source contains a series of numeric values with a date/timestamp. The numeric values may be integer (such as reading from a standard electric power meter) or decimal.
+* A User can view data from only the data sources he owns or has been granted access to.
+* A User can create or have access to multiple data sources.
+* Each data source may be accessed by multiple Users.
+* There may be optional data validators for data sources.
+* A data source has descriptive information and may or may not be associated with a home address.
+
 ## Aspirational Features (Nice to Have)
 
 * Graph of data for a selected period.
