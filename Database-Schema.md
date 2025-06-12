@@ -301,8 +301,16 @@ UUID Cons:
    ```sql
    reading_id UUID  DEFAULT uuid_generate_v7() PRIMARY KEY,
    ```
-3. Readability - hard for humans to read. For this app, ids would not normally be displayed.
+3. Readability - hard for humans to read. For this app, ids would not normally be displayed, but may make log files harder to read.
 
+
+SERIAL (or modern equivalent `GENERATED AS IDENTITY`) Pros:
+1. Simple: easy to understand and debug
+2. Human friendly. More legible in logs.
+3. Slightly faster to index using B-trees.  Indexes are more compact.
+4. Integer indices yield better query performance, esp. for large tables.
+5. **Monolithic Growth**: Newer rows always have higher keys, which helps keep inserts locaized to the right end of the index and reduces page splits.
+   - **Migitation**: you can use time-ordered UUIDs, e.g. UUIDv1 or ULID, but that adds complexity.
 When to prefer SERIAL:
 1. Small, single-server app
 2. Tables with less than 100K records
@@ -318,3 +326,72 @@ If using UUID, then to optimize for analytics use:
 - Your `user_source_access` table benefits from collision-safe distributed writes
 - Mobile clients may generate IDs offline (readings)
 - Future-proof for scaling (sharding, multi-region)
+
+**ChatGPT Recommendation for HomeLog:**    
+Given HomeLog’s scope — only a handful of users, centralized deployment on Supabase/Railway, and no need for offline key generation, you’ll benefit most from using integer-based primary keys:
+- Performance: Smaller indexes and faster joins on time-series data (your readings table will grow quickly).
+- Simplicity: Easier schema introspection, debugging, and meaningful URLs.
+- Operational overhead: No additional complexity for key generation or migration.
+
+If in the future HomeLog evolves into a massively distributed system with cross-region writes or must merge data across silos, you can migrate to UUIDs (or ULIDs) at that time. 
+
+For now, stick with SERIAL (or better yet, `GENERATED AS IDENTITY`) for clean, performant, and maintainable design.
+
+**Deepseek Recommendation if Off-line Writes are Not Required**
+
+If you **don't require offline writes** and your system operates purely in a **centralized, online-only** mode, the recommendation shifts toward traditional sequential IDs. Here's the updated guidance:
+
+#### 1. For Most Tables use GENERATED AS IDENTITY  
+
+Use `GENERATED ALWAYS AS IDENTITY` (PostgreSQL 10+):  
+```sql
+CREATE TABLE readings (
+    reading_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,  -- Auto-incrementing integer
+    source_id INTEGER NOT NULL REFERENCES data_sources(source_id),
+    value DOUBLE PRECISION NOT NULL,
+    timestamp TIMESTAMPTZ NOT NULL
+);
+```
+
+**Why?**  
+- **Better performance** (4-byte integers vs 16-byte UUIDs)  
+- **Natural sorting** (no fragmentation)  
+- **Simpler joins** (integer indexes are smaller/faster)  
+- **Built-in sequence tracking** (no risk of duplicates)  
+
+
+#### 2. For Tables Needing External IDs
+  
+Add a separate `public_id UUID` column if you need obscurity:  
+```sql
+CREATE TABLE users (
+    user_id     INTEGER      PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    public_id   UUID         DEFAULT gen_random_uuid() UNIQUE,  -- For URLs/APIs
+    email       TEXT         UNIQUE NOT NULL
+);
+```
+
+**Usage:**  
+- **Internal joins**: Use `user_id` (integer)  
+- **Public APIs**: Expose only `public_id` (UUID)  
+
+#### **Key Changes from Original Recommendation**  
+| Factor               | With Offline Writes           | Online-Only (New)          |  
+|----------------------|-------------------------------|--------------------------------|  
+| Primary Key          | UUID                          | `GENERATED AS IDENTITY`        |  
+| Sorting              | Requires UUIDv7               | Natural integer order          |  
+| Storage              | 16 bytes per ID               | 4 bytes per ID                 |  
+| Joins                | Slightly slower               | Optimized                      |  
+| Distributed Writes   | Safe                          | Not applicable                 |  
+
+#### When to Still Use UUIDs
+
+1. If you anticipate future sharding/multi-region deployment  
+2. For any tables that might sync with mobile devices later  
+
+#### Performance Impact  
+
+- **20-30% faster joins** on integer keys (based on pgBench tests)  
+- **~15% storage reduction** for large tables  
+
+For HomeLog's scale, this is likely overkill—but it future-proofs your schema if analytics become critical.
