@@ -1,10 +1,11 @@
 UUID are **globally unique identifiers** that are 16-bytes long.  Downsides of UUID are:
 - database indices are fragmented
 - not chronologically ordered
+- use 16 bytes compared to 4 bytes for SERIAL, INTEGER, or `GENERATED AS IDENTITY`
 
 Several variants exist:  UUIDv1, UUIDv7, and ULID.
 
-Below is a  comparison highlighting their structure, properties, privacy considerations, and typical use-cases.
+Below is a comparison of their structure, properties, privacy considerations, and typical use-cases.
 
 | Feature                  | UUIDv1                                                              | UUIDv7                                                          | ULID                                                                                       |
 | ------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
