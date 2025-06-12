@@ -1,5 +1,5 @@
 * Users must authenticate themselves to view or edit data sources.
-* Authentication mechanisms include LINE auth and OAuth using Google.
+* A User can be authenticated using LINE auth and OAuth with Google as provider.
 * A user can define multiple data sources such as "Electric Meter" or "Water Meter".
 * Each "data source" has a name, optional description, and a series of data entries. Each data entry includes a date/time and a numerical value.  
 * A "data source" may include additional information to describe or differentiate the source, such as place name, address, PEA meter number, or a thumbnail photo.
@@ -34,3 +34,4 @@
 * User can export data to a file or other device.
 * Monitor and block suspicious or excessive use.
 * Later versions will add an Android application, but this is not included in the initial implementation.
+* Allow other forms of authentication, such as OAuth with other providers, Passkeys, or biometrics on mobile devices.
