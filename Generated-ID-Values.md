@@ -7,7 +7,7 @@ For generating values of an ID field there are a few options:
   OVERRIDING SYSTEM VALUE 
   VALUES (100, 'Alice');   -- manually specify user_id 100
   ```
-* UUID, UUIDv7, ULID globally unique 16-byte identifiers.  Good for distributed applications or where values may be added offline.
+* UUID, UUIDv7, ULID globally unique 16-byte identifiers.  Good for distributed applications or where values may be added offline, distributed applications, or where sharding is used.
 
 To specify starting value or increment for GENERATED values use:
 ```sql
