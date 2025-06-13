@@ -81,25 +81,26 @@ If you’re storing and indexing large, time-ordered logs (e.g. meter readings),
 
 ## Postgres Support for UUIDv7
 
-Postgres has a built-in extension for UUIDv7:
+Postgres V. 16 has a built-in extension that generates UUIDv7 values:
+```sql
+CREATE TABLE readings {
+    id      UUID default gen_random_uuid() PRIMARY KEY,
+```
+
+For earlier versions get the extension `pg_uuidv7` from Github <https://github.com/fboulnois/pg_uuidv7.git> and build it yourself.  Then do:
 
 ```sql
--- Install extension (requires PostgreSQL 16+ or pg_uuidv7 extension)
+-- add extension 
 CREATE EXTENSION IF NOT EXISTS pg_uuidv7;
 
--- Table definition
 CREATE TABLE readings (
-    id UUID DEFAULT uuid_generate_v7() PRIMARY KEY,
-    source_id UUID NOT NULL,
-    value FLOAT NOT NULL,
-    timestamp TIMESTAMPTZ DEFAULT NOW()
-);
+    id        UUID DEFAULT uuid_generate_v7() PRIMARY KEY,
+```
 
 -- Index for time-sorted queries
 CREATE INDEX idx_readings_id ON readings (id);  -- Sorted by time implicitly
 ```
 
-Note: the comment is inconsistent with early code that claimed UUIDv7 supported in PostgreSQL 14+.
 
 ## Postgres Support for ULID
 
