@@ -15,8 +15,8 @@ CREATE TABLE users (
     username      VARCHAR(50)  UNIQUE,
     email         VARCHAR(100) UNIQUE,
     password_hash VARCHAR(255), -- Only for local authentication (optional)
-    created_at    TIMESTAMP    WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    last_login    TIMESTAMP    WITH TIME ZONE,
+    created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP,
+    last_login    TIMESTAMPTZ,
     is_active     BOOLEAN      DEFAULT TRUE
 );
 ```
@@ -48,7 +48,7 @@ CREATE TABLE user_oauth_identities (
     profile_image     TEXT,         -- URL to avatar
     access_token      TEXT,         -- Encrypted
     refresh_token     TEXT,         -- Encrypted
-    token_expiry      TIMESTAMP     WITH TIME ZONE,
+    token_expiry      TIMESTAMPTZ,
     UNIQUE(provider, provider_user_id) -- One identity per provider
 );
 ```
@@ -74,9 +74,9 @@ CREATE TABLE homes (
     home_id           UUID          PRIMARY KEY,
     name              VARCHAR(100)  NOT NULL,
     address           TEXT,
-    timezone          VARCHAR(50) DEFAULT 'UTC',
-    created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    created_by        UUID REFERENCES users(user_id)
+    timezone          VARCHAR(50)   DEFAULT 'UTC',
+    created_at        TIMESTAMPTZ   DEFAULT CURRENT_TIMESTAMP,
+    created_by        UUID          REFERENCES users(user_id)
 );
 ```
 
@@ -94,7 +94,7 @@ CREATE TABLE data_sources (
     unit           VARCHAR(20)   NOT NULL,         -- 'kWh', 'gallons', 'm³', etc.
     home_id        UUID          REFERENCES homes(home_id) ON DELETE SET NULL,  -- Optional association
     is_public      BOOLEAN       DEFAULT FALSE,
-    created_at     TIMESTAMP     WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at     TIMESTAMPTZ   DEFAULT CURRENT_TIMESTAMP,
     created_by     UUID          REFERENCES users(user_id)
 );
 ```
@@ -123,8 +123,8 @@ CREATE TABLE readings (
     reading_id     UUID         PRIMARY KEY,
     source_id      UUID         REFERENCES data_sources(source_id) ON DELETE CASCADE,
     value          DOUBLE PRECISION NOT NULL,
-    timestamp      TIMESTAMP    WITH TIME ZONE NOT NULL,
-    recorded_at    TIMESTAMP    WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    timestamp      TIMESTAMPTZ  NOT NULL,
+    recorded_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP,
     recorded_by    UUID         REFERENCES users(user_id),
     notes          TEXT,
     quality_flag   VARCHAR(20)  CHECK (quality_flag IN ('good', 'questionable', 'bad', 'estimated')),
@@ -141,8 +141,8 @@ ChatGPT:
 CREATE TABLE data_entries (
   id             SERIAL       PRIMARY KEY,
   source_id      INTEGER      NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
-  recorded_at    TIMESTAMPTZ  NOT NULL,             -- when the reading was taken
   value          NUMERIC      NOT NULL,             -- integer or decimal
+  recorded_at    TIMESTAMPTZ  NOT NULL,             -- when the reading was taken
   created_by     INTEGER      NOT NULL REFERENCES users(id),
   created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   updated_at     TIMESTAMPTZ
@@ -224,8 +224,8 @@ Deepseek did not offer rationale for its schema.  See [Rationale Q-and-A](#ratio
 
 * **Timezones**: All timestamps use `TIMESTAMPTZ` to preserve exact moments.
 * **Foreign-key cascades**: Deleting a user or source automatically removes related records.
-* **Indexes**: Add additional indexes as needed (e.g. `on audit_logs(user_id)` or `data_entries(created_by)`).
-* **Triggers**: You can implement triggers on data_entries to enforce validator rules (using `data_validators`) and to write audit records automatically.
+* **Indexes**: Add additional indexes as needed, e.g. `on audit_logs(user_id)` or `data_entries(created_by)`.
+* **Triggers**: You can implement triggers on data_entries to enforce validator rules using `data_validators` and to write audit records automatically.
 
 This schema is designed to satisfy the core and aspirational requirements—tracking multiple sources per user, sharing access, rich metadata, and immutable audit logs—while remaining straightforward to implement and extend.
 
@@ -238,9 +238,9 @@ This schema is designed to satisfy the core and aspirational requirements—trac
    - Android: Store in `EncryptedSharedPreferences` 
    - **Rationale**:  Prevents token theft via XSS attacks or database breaches                     |
 2. **Token Validation**
-   - Verify LINE/Google ID tokens on backend
-   - Set JWT expiration (e.g., 1 hour for access, 7 days for refresh)
-   - **Rationale**:  Mitigates replay attacks and limits exposure                                  |
+   - Verify LINE/Google ID tokens on the backend
+   - Set JWT expiration, e.g., 1 hour for access, 7 days for refresh
+   - **Rationale**:  Mitigates replay attacks and limits exposure                                |
 3. **Data Access**
    - Row-Level Security (RLS) in PostgreSQL:    
     ```sql
@@ -250,7 +250,7 @@ This schema is designed to satisfy the core and aspirational requirements—trac
                       )   ); 
    - **Rationale**: Enforces "users can only access sources they have permissions for" at DB level
 4. **API Security**
-   - Rate-limiting (e.g., 100 requests/minute)
+   - Rate-limit, e.g., 100 requests/minute
    - CORS restricted to your domains
    - HSTS headers enforced
    - **Rationale**: Prevents brute-force attacks and unauthorized cross-origin access             |
@@ -304,13 +304,14 @@ UUID Cons:
 3. Readability - hard for humans to read. For this app, ids would not normally be displayed, but may make log files harder to read.
 
 
-SERIAL (or modern equivalent `GENERATED AS IDENTITY`) Pros:
+SERIAL or modern equivalent `GENERATED AS IDENTITY` Pros:
 1. Simple: easy to understand and debug
 2. Human friendly. More legible in logs.
 3. Slightly faster to index using B-trees.  Indexes are more compact.
 4. Integer indices yield better query performance, esp. for large tables.
-5. **Monolithic Growth**: Newer rows always have higher keys, which helps keep inserts locaized to the right end of the index and reduces page splits.
-   - **Migitation**: you can use time-ordered UUIDs, e.g. UUIDv1 or ULID, but that adds complexity.
+5. **Monolithic Growth**: Newer rows always have higher keys, which helps keep inserts localized to the right end of the index and reduces page splits.
+   - **Migitation**: you can use time-ordered UUIDs, e.g. UUIDv7 or ULID, but that adds complexity.
+
 When to prefer SERIAL:
 1. Small, single-server app
 2. Tables with less than 100K records
@@ -327,7 +328,8 @@ If using UUID, then to optimize for analytics use:
 - Mobile clients may generate IDs offline (readings)
 - Future-proof for scaling (sharding, multi-region)
 
-**ChatGPT Recommendation for HomeLog:**    
+**ChatGPT Recommendation for HomeLog:**
+
 Given HomeLog’s scope — only a handful of users, centralized deployment on Supabase/Railway, and no need for offline key generation, you’ll benefit most from using integer-based primary keys:
 - Performance: Smaller indexes and faster joins on time-series data (your readings table will grow quickly).
 - Simplicity: Easier schema introspection, debugging, and meaningful URLs.
@@ -375,7 +377,8 @@ CREATE TABLE users (
 - **Internal joins**: Use `user_id` (integer)  
 - **Public APIs**: Expose only `public_id` (UUID)  
 
-#### **Key Changes from Original Recommendation**  
+#### Key Changes from Original Recommendation
+
 | Factor               | With Offline Writes           | Online-Only (New)          |  
 |----------------------|-------------------------------|--------------------------------|  
 | Primary Key          | UUID                          | `GENERATED AS IDENTITY`        |  
