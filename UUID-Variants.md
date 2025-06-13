@@ -61,7 +61,7 @@ Below is a comparison of their structure, properties, privacy considerations, an
   * Built-in monotonicity (“monotonic ULID”) to avoid collisions within the same ms
 * Cons
   * Not a UUID; may not integrate with libraries expecting RFC-4122 format
-  * Slightly larger random payload than UUIDv7 (80 bits vs. 74 bits)
+
 
 ## When to Choose Which?
 
