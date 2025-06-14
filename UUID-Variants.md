@@ -18,7 +18,8 @@ Below is a comparison of their structure, properties, privacy considerations, an
 | Spoof Resistance     | Weak (MAC can be spoofed; collisions if clock moves backward)       | Stronger (random cushion; monotonic if implemented carefully)   | Strong (monotonic cushion; collision risk only within same ms and same monotonic sequence) |
 | Size on Disk/Index   | 16 bytes              | 16 bytes   | 16 bytes                        |
 | Ease of Generation   | Widely supported in standard libraries  | Emerging support; requires up-to-date libraries                 | Widely supported (multiple languages)       |
-| Postgres Support     | Native `uuid-ossp`    | PG `pg_uuidv7` extension    | 3rd Party Extension `pg_ulid` | 
+| Postgres Support     | Native `uuid-ossp`    | Native in PG 16+, `pg_uuidv7` extension otherwise | 3rd Party Extension `pg_ulid` | 
+| Suprabase Support    | Yes, `uuid-ossp` extension | Yes, seamless ingration with `uuid` columns  | No. Store as TEXT or CHAR(26) column | 
 | Use-Cases            | Legacy systems; when backward compatibility with UUIDv1 is required | New applications needing RFC-style UUIDs with time order        | Time-sortable IDs with simple spec; especially JS/browser use                              |
 
 ---
@@ -46,8 +47,9 @@ Below is a comparison of their structure, properties, privacy considerations, an
   * Millisecond ordering of IDs (good for time-series indexing)
   * No hardware identifier
   * Fully compliant with the overall UUID format
+  * Included in PostgreSQL 16.  Use `gen_random_uuidv7()` to generate a value. Requires `pgcrypto` extension.
 * Cons
-  * Library support is still emerging (you may need a custom generator)
+  * For Postgres 14-15 you need a 3rd party extension to generate values.
   * Less granular timestamp (millisecond vs. 100 ns)
 
 ### ULID (Universally Unique Lexicographically Sortable Identifier)
@@ -84,7 +86,7 @@ If you’re storing and indexing large, time-ordered logs (e.g. meter readings),
 Postgres V. 16 has a built-in extension that generates UUIDv7 values:
 ```sql
 CREATE TABLE readings {
-    id      UUID default gen_random_uuid() PRIMARY KEY,
+    id      UUID DEFAULT gen_random_uuidv7() PRIMARY KEY,
 ```
 
 For earlier versions get the extension `pg_uuidv7` from Github <https://github.com/fboulnois/pg_uuidv7.git> and build it yourself.  Then do:
@@ -99,6 +101,13 @@ CREATE TABLE readings (
 
 -- Index for time-sorted queries
 CREATE INDEX idx_readings_id ON readings (id);  -- Sorted by time implicitly
+```
+
+### Test For Built-in UUIDv7 Support
+
+Start an interactive Postgres session and enter:
+```sql
+pg>  SELECT gen_random_uuidv7();
 ```
 
 
