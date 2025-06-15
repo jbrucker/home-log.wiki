@@ -20,6 +20,16 @@ CREATE TABLE users (
     is_active     BOOLEAN      DEFAULT TRUE
 );
 ```
+Me: Not all users will have passwords and be authenticated locally.  A better Schema is to store passwords in a separate table:
+```sql
+CREATE TABLE user_passwords (
+    user_id       UUID         PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    password_hash TEXT         NOT NULL,
+    salt          TEXT         NOT NULL,
+    created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP -- most recent update
+);
+```
+Copilot:  Consider using BYTEA or BYTES instead of `TEXT` for `password_hash` and `salt`.
 
 ChatGPT
 ```sql
@@ -95,6 +105,8 @@ CREATE TABLE homes (
 );
 ```
 
+Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by`.
+
 ChatGPT:  No table suggested
 
 ## 3. Data Sources
@@ -113,6 +125,7 @@ CREATE TABLE data_sources (
     created_by     UUID          REFERENCES users(user_id)
 );
 ```
+Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by`.
 
 ChatGPT:
 ```sql
@@ -150,6 +163,8 @@ CREATE TABLE readings (
 CREATE INDEX idx_readings_source_timestamp ON readings(source_id, timestamp DESC);
 ```
 
+Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `recorded_by`.
+
 ChatGPT:
 ```sql
 -- Time-stamped readings for each source
@@ -164,6 +179,8 @@ CREATE TABLE data_entries (
 );
 CREATE INDEX ON data_entries(source_id, recorded_at);
 ```
+
+Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by`.
 
 ## 5. Permissions
 
