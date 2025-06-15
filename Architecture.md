@@ -18,8 +18,8 @@ I asked follow-up questions, such as:
 - comparison of something like Railway (Python & FastAPI) + Supabase (Postgres) with Firebase or Cloudflare Workers + D1.
 - in a separate chat I asked for comparison of using Python (FastAPI or Django DRF) and Javascript/Typescript (Express) in terms of performance, development effort, and security.  For security and development effort, FastAPI and Python look better.
 
-[[Deepseek Suggested Architecture|Architecture-Deepseek]]    
-[[ChatGPT Suggested Architecture|Architecture-ChatGPT]]    
+[[Deepseek Suggested Architecture|Architecture-by-Deepseek]]    
+[[ChatGPT Suggested Architecture|Architecture-by-ChatGPT]]    
 
 
 ## Alternative Stacks for Development and Deployment
