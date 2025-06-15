@@ -29,7 +29,7 @@ CREATE TABLE user_passwords (
     created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP -- most recent update
 );
 ```
-Copilot:  Consider using BYTEA or BYTES instead of `TEXT` for `password_hash` and `salt`.
+Copilot:  Consider using `BYTEA` or `BYTES` instead of `TEXT` for `password_hash` and `salt`.
 
 ChatGPT
 ```sql
