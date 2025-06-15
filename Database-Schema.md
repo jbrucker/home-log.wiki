@@ -53,6 +53,17 @@ CREATE TABLE user_oauth_identities (
 );
 ```
 
+Note:    
+Storing **access** and **refresh tokens** allows the application to:
+
+- **Access user data on their behalf:** Some APIs (like LINE, Google) require these tokens to make authorized requests for user data or actions.
+- **Maintain user sessions:** Refresh tokens let you obtain new access tokens without requiring the user to log in again, providing a seamless experience.
+- **Support background tasks:** Your app can perform actions (like syncing data) even when the user is not actively using the app.
+
+**Security:**
+- Only store tokens if your app needs to interact with the provider’s API after login.
+- Always encrypt sensitive tokens at rest and follow security best practices.
+
 ChatGPT
 ```sql
 -- Link to external auth providers (LINE, Google, etc.)
@@ -64,6 +75,10 @@ CREATE TABLE auth_identities (
   created_at          TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   UNIQUE (provider, provider_user_id)
 );
+```
+Me: A better uniqueness constraint would be a user can have only 1 OAuth identity per provider:
+```sql
+  UNIQUE (user_id, provider)
 ```
 
 2. Homes (Locations)
