@@ -29,7 +29,12 @@ CREATE TABLE user_passwords (
     created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP -- most recent update
 );
 ```
-Copilot:  Consider using `BYTEA` or `BYTES` instead of `TEXT` for `password_hash` and `salt`.
+Copilot:  Consider using `BYTEA` instead of `TEXT` for `password_hash` and `salt`.
+
+- **Argon2** and **script** hashes are binary strings, so `BYTEA` is preferred.
+- If you encode them using base64 or hex, then `TEXT` is fine.
+- **bcrypt** produces a printable ASCII string (e.g., `$2b$12$...`) so the recommended type is `TEXT`.
+- See [Password Security](Security#password-security) for details of password hashing.
 
 ChatGPT
 ```sql
