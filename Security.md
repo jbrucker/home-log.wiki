@@ -45,3 +45,18 @@ Applicability to an application using FastAPI + Postgres on backend, Vue.js on f
       b64_encoded = base64.standard_b64encode(hash)
       # use base64.standard_b64decode() to get back the original hash "bytes"
       ```
+The values of `n`, `r`, and `p` are not necessarily secure.
+| Param   | Typical value | Meaning                                 |
+|---------|---------------| :---------------------------------------|
+| `n`     | 16384         | Iteration count, affects time and memory |
+| `r`     | 8             | Block size, affects memory and cpu use  |
+| `p`     | 1             | Parallization. Number of core to use.   |
+
+
+The memory required to compute the scrypt hash is:
+```python
+Memory required = 128 * n * r * p  Bytes
+# Example
+                = 128 * 16384 * 8 * 1 = 16 MB
+```
+On a laptop computer with 8GB of memory running Ubuntu 20.04, setting `n=16384`, `r=16`, `p=1` resulted in an out of memory error from Python.
