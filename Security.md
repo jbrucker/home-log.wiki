@@ -30,7 +30,7 @@ Applicability to an application using FastAPI + Postgres on backend, Vue.js on f
      import os.urandom()
      import hashlib
 
-     my_salt = os.urandom(16)  # 16 binary bytes
+     my_salt = os.urandom(16)         # 16 binary bytes
      hash = hashlib.scrypt(
             password=b'my_password',  # "bytes" object, at most 1024 bytes
             salt=my_salt,             # "bytes" object, recommended 16+ random bytes
@@ -38,25 +38,29 @@ Applicability to an application using FastAPI + Postgres on backend, Vue.js on f
             r=8,                      # blocksize
             p=1                       # parallelization factor
             )
-      # hash is "bytes" object.  To get hex form:
+      # hash is "bytes" object.  To get a hex representation:
       hex_encoded = hash.hex()
-      # to get in base64 form, which is more compact (88 bytes vs 128 bytes):
+      # Get in base64 form, which is more compact than hex (88 bytes vs 128 bytes):
       import base64
       b64_encoded = base64.standard_b64encode(hash)
       # use base64.standard_b64decode() to get back the original hash "bytes"
       ```
+
 The values of `n`, `r`, and `p` are not necessarily secure.
 | Param   | Typical value | Meaning                                 |
 |---------|---------------| :---------------------------------------|
-| `n`     | 16384         | Iteration count, affects time and memory |
-| `r`     | 8             | Block size, affects memory and cpu use  |
-| `p`     | 1             | Parallization. Number of core to use.   |
+| `n`     | 16384         | Iteration count, affects time and memory. Must be power of 2. |
+| `r`     | 8             | Block size, linearly increases **both** memory and cpu use.  |
+| `p`     | 1             | Parallelization. Number of core to use.   |
 
 
 The memory required to compute the scrypt hash is:
 ```python
 Memory required = 128 * n * r * p  Bytes
-# Example
-                = 128 * 16384 * 8 * 1 = 16 MB
+# Example       = 128 * 16384 * 8 * 1 = 16 MB
 ```
-On a laptop computer with 8GB of memory running Ubuntu 20.04, setting `n=16384`, `r=16`, `p=1` resulted in an out of memory error from Python.
+On a laptop computer with 8GB of memory running Ubuntu 20.04, the Python `scrypt` using 
+the above parameters required 0.06 seconds for a 16-char password.
+
+When I doubled r to `r=16`, Python 3.11 threw an out of memory error.
+
