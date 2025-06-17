@@ -1,5 +1,59 @@
 Database schema for a PostgreSQL database.
 
+# Schema Creation & Management: SQL or SqlAlchemy?
+
+The database table schema can be defined using SQL statements or using SqlAlchemy.  Both SqlAlchemy Core and ORM components can create database tables from definitions given in Python code.
+
+Each approach has its strengths and weaknesses
+
+| Aspect            | SqlAlchemy                                | Direct SQL                   |
+|:------------------|:------------------------------------------|:-----------------------------|
+| Integration       | Models and logic defined in Python        |Tables in SQL, logic in Python|
+| DRY?              | Yes - models define table structure       |No - models duplicate table structure |
+| Migrations        | Automatic using Alembic                   |Manual, but maybe can automate w/ Alembic |
+| Programmatic Reuse | Yes. Can regenerate tables from code.    |Somewhat tied to database. Manual database recreation |
+| Database agnostic | Yes                                       |No                             |
+| Type Safety       | IDE support for type checking & hinting   |Yes if you define models for tables |
+| Model evolution   | Schema automatically updated as models change | Manually revise schema.   |
+| Data validation   | In code                                   |Done by database                |
+| Precision schema  | Less precise raw SQL, limited access to Postgres features | Full access to database capabilities |
+| Docker Integration |Harder - need Python code to create database in db container | Easy & reproducable using init scripts in db container |
+
+### ChatGPT's Recommendation for this Application
+
+| Layer       | Approach          | Rationale                |
+|:------------|:------------------|:-------------------------|
+| Initialization | Use sql in Docker | Quick and reproducable using `init.sql` in container volume |
+| Application    | Use SqlAlchemy    | Clean Pythonic access to models at expense of duplication |
+| Migrations     | Use Alembic       | Optional - use if schema evolves over time |
+
+### How to Add Alembic when Needed
+
+1. install and add to requirements.txt if used in container
+```
+pip install alembic
+```
+2. Initialize
+```
+alembic init alembic
+```
+3. Configure
+`alembic.ini`
+```
+sqlalchemy.url = postgresql+asyncpg://postgres:fat_chance@localhost:5432/homelog
+```
+In `alembic/env.py` import the models: 
+```python
+# import models
+from app.models import user
+target_metadata = user.Base.metadata
+```
+4. Generate a migration
+```
+alembic revision --autogenerate -m "add more fields to user"
+alembic upgrade head
+```
+
 
 # Schema Suggested by AI Tools
 
