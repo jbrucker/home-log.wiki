@@ -21,7 +21,7 @@ homelog/
 │   │   ├── __init__.py
 │   │   ├── config.py       # App settings
 │   │   └── security.py     # Auth utilities
-│   ├── db/
+│   ├── db/                 # Other names: data, persistence, repositories, database, storage
 │   │   ├── __init__.py
 │   │   ├── models.py       # SQLAlchemy models (1:1 with schema)
 │   │   ├── schemas.py      # Pydantic models
@@ -130,16 +130,16 @@ router = APIRouter(prefix="/api/v1/measurements", tags=["measurements"])
 
 @router.post("/", response_model=schemas.MeasurementResponse)
 async def create_measurement(
-    measurement: schemas.MeasurementCreate,
-    db: AsyncSession = Depends(get_db)
-):
+        measurement: schemas.MeasurementCreate,
+        db: AsyncSession = Depends(get_db)
+        ):
     return await crud.CRUDMeasurement().create(db, obj_in=measurement)
 
 @router.get("/sensor/{sensor_id}/", response_model=list[schemas.MeasurementResponse])
 async def read_measurements(
-    sensor_id: int, skip: int = 0, limit: int = 100,
-    db: AsyncSession = Depends(get_db)
-):
+        sensor_id: int, skip: int = 0, limit: int = 100,
+        db: AsyncSession = Depends(get_db)
+        ):
     return await crud.CRUDMeasurement().get_by_sensor(db, sensor_id, skip, limit)
 ```
 
