@@ -1,10 +1,12 @@
 When defining columns for a database table using either SqlAlchemy Core or SqlAlchemy ORM,
-you can use either `DateTime` or `TIMESTAMP` for fields (object attributes) that contain a date & time.
+a field that contains a date+time value can be stored as either `DateTime` or `TIMESTAMP`.
+Further, a `TIMESTAMP` can include a timezone or be timezone-unaware.
 
-What effect does this have on the database table schema?  What effect on validators written using Pydantic?
+What effect does this have on the database table schema?  What effect on validation and type mapping using Pydantic?
 
 
 ### `DateTime` (SQLAlchemy)
+
 - **Database Mapping**:
   - **PostgreSQL**: `TIMESTAMP WITHOUT TIME ZONE`
   - **MySQL**: `DATETIME`
@@ -22,8 +24,9 @@ What effect does this have on the database table schema?  What effect on validat
   ```
 
 ### `TIMESTAMP` (SQLAlchemy)
+
 - **Database Mapping**:
-  - **PostgreSQL**: `TIMESTAMP WITH TIME ZONE` (if `timezone=True`), else `TIMESTAMP WITHOUT TIME ZONE`
+  - **PostgreSQL**: `TIMESTAMP WITH TIME ZONE` *aka* `TIMESTAMPTZ` if `timezone=True`, else `TIMESTAMP WITHOUT TIME ZONE`
   - **MySQL**: `TIMESTAMP` (timezone-naive, converts to server timezone)
   - **SQLite**: `DATETIME` (no timezone support)
 - **Behavior**:
