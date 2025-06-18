@@ -14,3 +14,4 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Database Alternatives|Database]]
 - [[Cloud Hosting Alternatives|Cloud-Hosting]]
 - [[Database Schema]]
+- [[FastAPI Programming Notes]]
