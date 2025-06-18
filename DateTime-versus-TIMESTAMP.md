@@ -38,9 +38,8 @@ What effect does this have on the database table schema?  What effect on validat
       timestamp = Column(TIMESTAMP(timezone=True), default=func.now())
   ```
 
----
+### Key Differences
 
-### **Key Differences**
 | **Feature**              | `DateTime`                          | `TIMESTAMP(timezone=True)` (PostgreSQL) |
 |--------------------------|-------------------------------------|-----------------------------------------|
 | **Timezone Handling**    | None (application must manage)      | Database-managed                        |
@@ -70,6 +69,7 @@ What effect does this have on the database table schema?  What effect on validat
    - Both stored as strings (no native time handling).
 
 ### Example Migration Using Alembic
+
 ```python
 # For TIMESTAMP with timezone (PostgreSQL)
 op.add_column('measurements', sa.Column('timestamp', sa.TIMESTAMP(timezone=True)))
@@ -77,10 +77,7 @@ op.add_column('measurements', sa.Column('timestamp', sa.TIMESTAMP(timezone=True)
 
 ---
 
-
-
 # Effect on Validation and Type Mapping using Pydantic
-
 
 ### 1. Timezone Handling in Validation
 
@@ -110,6 +107,7 @@ class MeasurementBase(BaseModel):
 
 
 ### 2. Database vs. Pydantic Type Mapping
+
 | **Database Type**               | **Pydantic Field**          | **Behavior**                                                                 |
 |---------------------------------|-----------------------------|------------------------------------------------------------------------------|
 | `TIMESTAMP WITHOUT TIME ZONE`   | `datetime`                  | Accepts naive or timezone-aware but strips TZ (may cause silent data loss).  |
@@ -148,7 +146,7 @@ class MeasurementCreate(BaseModel):
 
 ---
 
-### Recommended Approach for HomeLog
+### Recommended Approach
 
 1. **Use `TIMESTAMP(timezone=True)` + Pydantic `datetime`**  
    - Best for consistency in distributed systems.
@@ -197,33 +195,32 @@ class MeasurementCreate(BaseModel):
 
 ---
 
-### Key Takeaways
+### Summary
 
 - `TIMESTAMP(timezone=True)` + Pydantic `datetime` provides **strongest timezone safety**.
 - `DateTime` requires **manual TZ stripping** in Pydantic to match SQLAlchemy's naive storage.
-- Always document timezone expectations in your API schema.
 
 If your app serves multiple timezones, prioritize `TIMESTAMP(timezone=True)`. 
 For simplicity (e.g., single-timezone IoT devices), `DateTime` may suffice with proper validation.
 
-### Recommendation for HomeLog
+### Recommendation
 
 - **Use `TIMESTAMP(timezone=True)`** if:
   - Your app serves users in multiple timezones.
   - You want the database to handle timezone conversions.
+
 - **Use `DateTime`** if:
   - All timestamps are in a known timezone (e.g., UTC-only).
-  - You need dialect portability.
+  - You need database portability.
+  - You perform timezone conversion (i.e. convert to UTC time) in your application.
 
----
+- Always document timezone expectations in your API schema.
 
 ### Best Practices
 
 1. **Consistency**: Stick to one type per project.
 2. **UTC Storage**: Always store timestamps in UTC (`default=func.now()` or `datetime.utcnow`).
-3. **Indexing**: (Depending on applicaton need) Add indexes for time-range queries:
+3. **Indexing**: (Depending on application need) Add indexes for time-range queries:
    ```python
    __table_args__ = (Index('idx_measurement_time', 'timestamp'),)
    ```
-
----
