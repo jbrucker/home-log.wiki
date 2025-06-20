@@ -62,30 +62,34 @@ alembic upgrade head
 
 ## 1. Users
 
-Deepseek:
+Deepseek, modified by team to 
+- store password hashes in separate table
+
+
 ```sql
 CREATE TABLE users (
     user_id       UUID         PRIMARY KEY,
     username      VARCHAR(50)  UNIQUE,
     email         VARCHAR(100) UNIQUE,
-    password_hash VARCHAR(255), -- Only for local authentication (optional)
     created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP,
-    last_login    TIMESTAMPTZ,
+    last_login    TIMESTAMPTZ,  -- optional
     is_active     BOOLEAN      DEFAULT TRUE
 );
 ```
-Me: Not all users will have passwords and be authenticated locally.  A better Schema is to store passwords in a separate table:
+
+Not all users will have passwords and be authenticated locally.  A better Schema is to store passwords in a separate table:
 ```sql
 CREATE TABLE user_passwords (
     user_id       UUID         PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     password_hash TEXT         NOT NULL,
-    salt          TEXT         NOT NULL,
+    salt          TEXT         NOT NULL, -- not needed for Argon2, which generates its own salt
     created_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP -- most recent update
 );
 ```
 Copilot:  Consider using `BYTEA` instead of `TEXT` for `password_hash` and `salt`.
 
 - **Argon2** and **script** hashes are binary strings, so `BYTEA` is preferred.
+- **Wrong**: The output of Argon2id's `hash()` function is a readable string.
 - If you encode them using base64 or hex, then `TEXT` is fine.
 - **bcrypt** produces a printable ASCII string (e.g., `$2b$12$...`) so the recommended type is `TEXT`.
 - See [Password Security](Security#password-security) for details of password hashing.
