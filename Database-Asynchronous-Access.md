@@ -8,18 +8,18 @@ but the support is less mature than the default synchronous operation.
 ## Asynchronous PostreSQL
 
 - Install package: `asyncpg`
-- Database URL: `postgresql+asyncpg://{db_username}:{db_secret}@{db_hostname}:{port}/{database_name}`
+- Database URL: `postgresql+asyncpg://{db_username}:{db_secret}@{hostname}:{port}/{database_name}`
 
 ## Asynchronous Sqlite
 
-- Install package: `
+- Install package: `aiosqlite`
 - Database URL: `sqlite+aiosqlite:///{database_name}`  May also include a host and path.
 
-## SqlAlchemy
+## Async SqlAlchemy
 
 Install package: `sqlalchemy[asyncio]`
 
-Main classes for asynchronous I/O.
+Main classes for asynchronous I/O are
 
 - **AsyncEngine** an async version of the standard `Engine` API.
 - **AsyncConnection** an async Connection manager. Create using `asyncEngine.connect()` or `asyncEngine.begin()`.
