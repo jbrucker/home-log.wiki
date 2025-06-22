@@ -1,3 +1,27 @@
+## Initial Architecture
+
+Initial development will be on a core domain model, persistence, and a RESTful web service to access models.
+
+I selected the following
+
+| Component     | Rationale                                 | Drawbacks or Negatives                         |
+|---------------|-------------------------------------------|------------------------------------------------|
+| Python for backend | WS tools are more mature, scalable, and secure than Javascript frameworks. Python is simpler than Java REST frameworks with more deployment options. | Async behavior rather complex in Python. |
+| FastAPI for WS | Much faster than Django RestFramework, good async support, excellent documentation, large community. | Less consistent and elegant syntax for WS endpoints than Django or Java REST API; requires separate "schema" classes for models that result in a lot of duplicate code. |
+| Postgres DB; Sqlite for testing | Free & well supported. RDBMS is appropriate for structured data in this app. Both have async interfaces. | - |
+ 
+The backend services can be implemented using standard synchronous Python code or asynchronous code.
+
+Asynchronous code has higher throughput -- up to 10X faster for I/O bound applications.  I expect the web service and database will be running on different cloud services and/or different containers, hence database access will occur over the network, which adds variable latency. 
+
+The drawbacks of async code are complexity and less support.  
+- PostgreSQL 2.0 mainstreams support for async mode, but it requires separate packages and is much less widely used.
+- Sqlite support for async is by a 3rd party package that still has not reached version 1.0
+- Testing async code is more complex and also requires extra packages.  
+- My own limited understanding of async code in Python may result in code defects.
+
+
+
 ## Architecture Suggested by AI Engines
 
 I asked Deepseek and ChapGPT this question:
