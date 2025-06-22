@@ -19,6 +19,61 @@ Each approach has its strengths and weaknesses
 | Precision schema  | Less precise raw SQL, limited access to Postgres features | Full access to database capabilities |
 | Docker Integration |Harder - need Python code to create database in db container | Easy & reproducable using init scripts in db container |
 
+## PostgreSQL ORM Table Models
+
+The old style syntax for defining a class for a Postgres ORM table model is something like this:
+```python
+from sqlalchemy.orm import declarative_base
+from sqlalchemy import Column, ForeignKey, func
+# These "convenience" classes are aliases for classes in module sqlalchemy.sql.sqltypes
+from sqlalchemy import String, Integer
+
+Base = declarative_base()
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, nullable=False)
+    username = Column(String(50), unique=True, nullable=False)
+
+class UserPassword(Base):
+    hashed_password = Column(String, nullable=False)
+    user_id = Column(Integer,
+                     ForeignKey("users.id", ondelete="CASCADE"),
+                     nullable=False) 
+```
+
+The Official **SqlAlchemy 2.0** style for this is:
+
+```python
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Integer, String
+from sqlalchemy.ext.async import AsyncAttrs
+
+class Base(AsyncAttrs, DeclarativeBase):
+    pass
+
+class User(Base):
+     __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), nullable=False)
+
+class UserPassword(Base):
+    hashed_password: Mapped[str] = mapped_column(String, nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+```
+
+Reasons for the change:
+- Type hints to enable type checking tools
+- "Clarity" (ha!)
+
+Explanation of Syntax
+
+- `Mapped[int]` is a generic marker meaning "this is an ORM-mapped attribute"
+- `mapped_column(...)` creates a Column object under the hood, but designed to work with Python typing.
+- in `mapped_column` it is **not necessary** to specify the datatype if it can be inferred from the type hint
+- specify the datatype if needed to add detail (`String(50)`) or disambiguate:
+  `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))`
+
 ### ChatGPT's Recommendation for this Application
 
 | Layer       | Approach          | Rationale                |
