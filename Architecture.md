@@ -20,11 +20,13 @@ The drawbacks of async code are complexity and less support.
 - Testing async code is more complex and also requires extra packages.  
 - My own limited understanding of async code in Python may result in code defects.
 
+**Design**
 
+As usual, strive for a component-based design with loose coupling.  In this way, if we want to replace the framework or library used to implement any component, it can be changed with low impact on the rest of the code.
 
 ## Architecture Suggested by AI Engines
 
-I asked Deepseek and ChapGPT this question:
+I asked DeepSeek and ChatGPT this question:
 
 > I want to build a simple application to record residential data such as electric power and water usage.  It will have both a web-based and mobile interface.  
 > The major features are: 
@@ -33,6 +35,8 @@ I asked Deepseek and ChapGPT this question:
 > 3. There will be only a few users, and each user may create more than one data source for his home. 
 >
 > What software architecture(s) would be best suited for this?
+
+Later, I rephrased the question with a reference to the wiki page for Requirements instead of writing requirements in the question.
 
 The answers were long and I asked follow-up questions, so I put them in separate files.
 
