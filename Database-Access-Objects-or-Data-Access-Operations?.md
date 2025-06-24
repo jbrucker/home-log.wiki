@@ -127,7 +127,7 @@ class UserDAO:
         return False
 ```
 
-## Key Improvements:
+## Key Improvements
 
 1. **Type Safety**: All functions return proper Pydantic schema objects
 2. **Schema Validation**: Inputs are validated using `UserCreate` schema
@@ -135,7 +135,7 @@ class UserDAO:
 4. **Time Handling**: Explicit UTC timezone handling for timestamps
 5. **Modern Pydantic**: Uses `model_validate()` instead of deprecated `from_orm()`
 
-## Usage in FastAPI Example:
+## Usage in FastAPI Example
 
 ```python
 from fastapi import APIRouter, Depends, HTTPException
@@ -165,13 +165,14 @@ async def read_user(
     raise HTTPException(status_code=404, detail="User not found")
 ```
 
-## Recommendation:
+## Recommendation
 
 - **For FastAPI applications**, use the functional approach as it integrates seamlessly with FastAPI's dependency injection
 - **For complex domain logic**, consider the DAO pattern to encapsulate business rules
 - **Always convert to Pydantic schemas** at the boundary of your data layer to ensure proper validation and serialization
 
-## SqlAlchemy Becoming More Async
+
+## SqlAlchemy Becoming More Async?
 
 SqlAlchemy 2.0 appears to be making more operations async by default.  The async `select` method for example.
 
