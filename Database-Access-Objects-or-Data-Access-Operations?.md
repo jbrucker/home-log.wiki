@@ -4,7 +4,9 @@ Most code for CRUD operations using SqlAlchemy ORM is written as functions, at l
 
 In Java and Kotlin frameworks, these functions would be encapsulated in a *Data Access Object* class.  In Java, of course, all code must be in a class so you don't have much choice. :-)  DAO classes provide clarity and nice encapsulation.  Here's a comparison of approaches.
 
-## Option 1: Functional Approach (Recommended for FastAPI)
+## Option 1: Functional Approach
+
+DeepSeek recommends this approach for FastAPI applications.
 
 ```python
 from typing import Optional
@@ -70,7 +72,9 @@ async def delete_user(session: AsyncSession, user_id: int) -> bool:
     return False
 ```
 
-## Option 2: DAO Class Approach (For Complex Applications)
+## Option 2: DAO Class Approach
+
+Recommended for more complex applications.
 
 ```python
 class UserDAO:
