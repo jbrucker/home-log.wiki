@@ -176,6 +176,8 @@ These references that support the practice of returning Pydantic schemas instead
   [FastAPI SQL (Relational) Databases Guide](https://fastapi.tiangolo.com/tutorial/sql-databases/#separate-data-schemas-from-db-models)
   > *"By using Pydantic models/schemas, you can define the exact data structure you want to receive and return, independently of your database structure."*
 
+In this reference, the example code returns a database table model!  The example uses `SQLModel` instead of SqlAlchemy, where a model class can be both a database table model **and** a Pydantic data model.
+
 ### 2. Pydantic Documentation
 
 - **"ORM Mode (From_ORM)"** → Now `model_validate()`  
