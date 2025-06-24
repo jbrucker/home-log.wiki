@@ -18,6 +18,7 @@ backend/                        # Boring name :-)
 │   ├── schemas.py              # Pydantic "schema" for validation, serialization, and external representation of model data
 │   │                           # All schema classes put in one module for now, can transparently repackage later
 │   └── main.py                 # FastAPI app entry point
+├── tests/                      # Unit tests for backend
 ├── .env                        # Environment variables, not committed to git (of course)
 ├── Dockerfile
 ├── requirements.txt
