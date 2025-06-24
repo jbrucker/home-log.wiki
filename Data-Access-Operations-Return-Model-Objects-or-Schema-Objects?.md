@@ -1,8 +1,49 @@
 ## Should DAO operations return model objects or schema objects?
 
-In the example code above, the CRUD operations return Pydantic **schema objects** instead of ORM **model objects**.
+Consider these CRUD operations for User objects:
+```python
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import EmailStr
+from datetime import datetime, timezone
+from . import schemas
+from .models import User
 
-Returning Pydantic schema objects instead of SQLAlchemy model objects is an architectural choice that offers some important benefits, especially in web applications and API development. Here's why this pattern is recommended:
+async def get_user(session: AsyncSession, user_id: int) -> schemas.User | None:
+    """Get a user by ID and return as Pydantic schema."""
+    stmt = select(User).where(User.id == user_id)
+    result = await session.execute(stmt)
+    if user := result.scalar_one_or_none():
+        return schemas.User.model_validate(user)
+    return None
+
+async def get_user_by_email(session: AsyncSession, email: EmailStr) -> schemas.User | None:
+    """Get a user by email and return as Pydantic schema."""
+    stmt = select(User).where(User.email == email)
+    result = await session.execute(stmt)
+    if user := result.scalar_one_or_none():
+        return schemas.User.model_validate(user)
+    return None
+
+async def create_user(session: AsyncSession, user_data: schemas.UserCreate) -> schemas.User:
+    """Create a new user from Pydantic schema."""
+    user = User(
+        email=user_data.email,
+        username=user_data.username
+    )
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return schemas.User.model_validate(user)
+```
+
+In this, the CRUD operations return Pydantic **schema objects** instead of ORM **model objects**.
+
+Why?
+
+---
+
+Returning Pydantic schema objects instead of SQLAlchemy model objects is an architectural choice that offers some benefits, especially in web applications and API development. Here's why this pattern is recommended (according to DeepSeek):
 
 ### 1. Separation of Concerns
 
@@ -10,6 +51,9 @@ Returning Pydantic schema objects instead of SQLAlchemy model objects is an arch
 - **Pydantic Schemas** represent your API contracts (presentation layer)
   
 By returning schemas, you enforce a clean separation between how data is stored and how it's presented.
+
+**My View:**
+- So why not do it at the application layer?  That is, the REST API endpoints.
 
 ### 2. Security & Data Filtering
 
