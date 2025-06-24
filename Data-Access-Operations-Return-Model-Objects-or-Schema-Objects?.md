@@ -37,7 +37,7 @@ async def create_user(session: AsyncSession, user_data: schemas.UserCreate) -> s
     return schemas.User.model_validate(user)
 ```
 
-In this, the CRUD operations return Pydantic **schema objects** instead of ORM **model objects**.
+Each of these CRUD operations return a Pydantic **schema object** instead of ORM **model object**.
 
 Why?
 
