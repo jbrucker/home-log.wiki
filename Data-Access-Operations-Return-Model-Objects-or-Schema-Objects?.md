@@ -176,7 +176,20 @@ These references that support the practice of returning Pydantic schemas instead
   [FastAPI SQL (Relational) Databases Guide](https://fastapi.tiangolo.com/tutorial/sql-databases/#separate-data-schemas-from-db-models)
   > *"By using Pydantic models/schemas, you can define the exact data structure you want to receive and return, independently of your database structure."*
 
+**Not!**
+
 In this reference, the example code returns a database table model!  The example uses `SQLModel` instead of SqlAlchemy, where a model class can be both a database table model **and** a Pydantic data model.
+
+The example for a FastAPI endpoint uses a database model throughout the function.  It then uses the FastAPI `response_model=` field on the decorator to automatically convert to a schema model on return.  In this code `Hero` is the database model and contains all fields (including private data), `HeroPublic` is a schema model.
+```python
+@app.get("/heroes/{hero_id}", response_model=HeroPublic)
+def read_hero(hero_id: int, session: SessionDep):
+    hero = session.get(Hero, hero_id)
+    if not hero:
+        raise HTTPException(status_code=404, detail="Hero not found")
+    return hero
+```
+
 
 ### 2. Pydantic Documentation
 
@@ -208,6 +221,8 @@ In this reference, the example code returns a database table model!  The example
 - **FastAPI's Official SQL Tutorial**  
   Uses separate Pydantic schemas for all operations:  
   [FastAPI SQL Tutorial](https://fastapi.tiangolo.com/tutorial/sql-databases/#create-the-pydantic-models)
+
+  **Not!** This is the same as reference #1.
 
 - **Django REST Framework's Serializers**  
   Analogous concept in Django:  
