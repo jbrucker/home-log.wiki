@@ -14,4 +14,6 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Database Alternatives|Database]]
 - [[Cloud Hosting Alternatives|Cloud-Hosting]]
 - [[Database Schema]]
+- [[Data Access Objects or Data Access Operations?]]
+- [[Data Access Operations Return Model Objects or Schema Objects?]]
 - [[FastAPI Programming Notes]]
