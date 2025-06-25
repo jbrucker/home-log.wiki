@@ -14,46 +14,52 @@ engine = create_async_engine(
     future=True
 )
 
-# Create an async session factory
-AsyncSessionLocal = async_sessionmaker(
+# Create an async session factory.
+# Confusing name collision!
+# sqlalchemy.ext.asyncio.async_sessionmaker returns a *class*
+# of type sqlalchemy.ext.asyncio.session.async_sessionmaker
+# It returns a *class* not a session object.
+async_session_factory = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
     expire_on_commit=False,
     autoflush=False
 )
+type(async_session_factory)
+<class 'sqlalchemy.ext.asyncio.session.async_sessionmaker'>
 ```
 
-## 2. Using the Async Session in Your Code
+## 2. Using the Async Session Factory in Your Code
 
-Here's how to properly use the session to perform database operations:
-
-### Basic Usage Pattern
 
 ```python
-async def get_db() -> AsyncSession:
-    """Dependency to get async database session"""
-    async with AsyncSessionLocal() as session:
+# Misleading Name!  This does *NOT* return a session, it returns a AsyncSession generator.
+# typing.AsyncGenerator is a Generator that uses "async def" and "yield" to produce objects
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    """Dependency to get an async database session"""
+    async with async_session_factory() as session:
         yield session
 
-async def perform_operations():
+async def add_users():
     # Get a session
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         try:
             # Example: Create a new record
-            new_item = Item(name="Example")
-            session.add(new_item)
+            user = User(username="Example", email="example@nowhere.com")
+            session.add(user)
             
             # Commit the transaction
             await session.commit()
             
             # Refresh the instance to get any database-generated values
-            await session.refresh(new_item)
+            await session.refresh(user)
+            print(user)
             
-            # Example: Query records
-            result = await session.execute(select(Item).where(Item.name == "Example"))
-            items = result.scalars().all()
+            # Query records
+            result = await session.execute(select(User))
+            users = result.scalars().all()
             
-            return items
+            return users
         except Exception:
             # Rollback on error
             await session.rollback()
@@ -65,13 +71,11 @@ async def perform_operations():
 
 ## 3. Common Async Database Operations
 
-Here are examples of common operations with an async session:
-
 ### Create
 
 ```python
 async def create_item(item_data):
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         new_item = Item(**item_data)
         session.add(new_item)
         await session.commit()
@@ -83,7 +87,7 @@ async def create_item(item_data):
 
 ```python
 async def get_item(item_id: int):
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         result = await session.execute(select(Item).where(Item.id == item_id))
         return result.scalars().first()
 ```
@@ -92,7 +96,7 @@ async def get_item(item_id: int):
 
 ```python
 async def update_item(item_id: int, update_data: dict):
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         result = await session.execute(select(Item).where(Item.id == item_id))
         item = result.scalars().first()
         if item:
@@ -107,7 +111,7 @@ async def update_item(item_id: int, update_data: dict):
 
 ```python
 async def delete_item(item_id: int):
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         result = await session.execute(select(Item).where(Item.id == item_id))
         item = result.scalars().first()
         if item:
@@ -119,30 +123,28 @@ async def delete_item(item_id: int):
 
 ## 4. Using with FastAPI (Dependency Injection)
 
-If you're using FastAPI, here's how to integrate it:
+To integrate this into FastAPI use **dependency injection**
 
 ```python
 from fastapi import Depends
 
-async def get_db() -> AsyncSession:
-    async with AsyncSessionLocal() as session:
+async def get_session() -> AsyncSession:
+    async with async_session_factory() as session:
         yield session
 
 @app.post("/items/")
-async def create_item(item_data: dict, db: AsyncSession = Depends(get_db)):
+async def create_item(item_data: dict, session: AsyncSession = Depends(get_session)):
     new_item = Item(**item_data)
-    db.add(new_item)
-    await db.commit()
-    await db.refresh(new_item)
+    session.add(new_item)
+    await session.commit()
+    await session.refresh(new_item)
     return new_item
 ```
 
-## Important Notes:
+## Important Notes
 
 1. **Always use `await`** with async session methods (`commit`, `execute`, `refresh`, etc.)
 2. **Transactions**: Remember to commit or rollback your transactions
 3. **Session Lifecycle**: Let the context manager (`async with`) handle session closing
 4. **N+1 Problem**: Be mindful of lazy loading in async context - use `selectinload` or similar
 5. **Connection Pooling**: Configure your engine with appropriate pool settings for production
-
-Would you like me to elaborate on any specific aspect of async SQLAlchemy usage?
