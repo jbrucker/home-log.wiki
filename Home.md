@@ -20,4 +20,5 @@ A secondary purpose of this project is to explore different database and deploym
 
 ## Testing
 
-[A Guide to Unit Testing with Pytest and SqlAlchemy](https://coderpad.io/blog/development/a-guide-to-database-unit-testing-with-pytest-and-sqlalchemy/) blog post by EzzEddin Abdullah on <https://coderpad.io/>.
+[How to Setup Memory Database Test with Pytest and SqlAlchemy](https://medium.com/@johnidouglasmarangon/how-to-setup-memory-database-test-with-pytest-and-sqlalchemy-ca2872a92708) on Medium.com
+
