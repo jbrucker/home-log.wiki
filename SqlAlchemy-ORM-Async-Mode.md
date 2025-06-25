@@ -21,7 +21,7 @@ engine = create_async_engine(
 # It returns a *class* not a session object.
 async_session_factory = async_sessionmaker(
     bind=engine,
-    class_=AsyncSession,
+    class_=AsyncSession,     # Not necessary
     expire_on_commit=False,
     autoflush=False
 )
@@ -33,6 +33,8 @@ type(async_session_factory)
 
 
 ```python
+from typing import AsyncGenerator
+
 # Misleading Name!  This does *NOT* return a session, it returns a AsyncSession generator.
 # typing.AsyncGenerator is a Generator that uses "async def" and "yield" to produce objects
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
