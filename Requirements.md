@@ -1,20 +1,19 @@
-* Users must authenticate themselves to view or edit data sources.
-* A User can be authenticated using LINE auth, OAuth with Google as provider, or local username/password.
- - Username/password may be limited to web interface.
-* A user can define multiple data sources such as "Electric Meter" or "Water Meter".
-* Each "data source" has a name, optional description, and a series of data entries. Each data entry includes a date/time and a numerical value. 
-* A "data source" may include additional information to describe or differentiate the source, such as place name, address, PEA meter number, or a thumbnail photo.
+* An authenticated user can create a "Data Source" with a name, optional description, and a series of data entries. Each data entry includes a date/time, a numerical value, and optional textual note.
+* A "Data Source" may include additional information to describe or differentiate the source, such as place name, address, PEA meter number, or a thumbnail photo.
+* A user can define multiple data sources such as "Electric Meter", "Water Meter", "Car odometer", or "blood pressure".
 * For each data source, an authorized user can input entries with a date/time and numerical value, such as electric meter reading.
 * An authorized user can view and edit past data entries.
 * The user who creates a data source can grant permission to other users to access and view/edit the data source's data.
-
+* Users must authenticate themselves to view or edit data sources.
+* A User can be authenticated using LINE auth, OAuth with Google as provider, or local username/password.
+ - Username/password may be limited to web interface.
 
 ## Security Requirements
 
 1. Any locally stored passwords should be securely stored as hashes.  Use a hash algorithm that is resistant to brute force attacks. 
-   - As of 2025, Argon2 (esp Argon2id) is strongest, scrypt is 2nd, and bcrypt would be 3rd choice.
-2. Log all access to the application.
-3. Log all input and changes to data values. 
+   - As of 2025, Argon2 (esp. Argon2id) is strongest, Scrypt is 2nd, and Bcrypt would be the 3rd choice.
+2. Application must log all access to the application.
+3. Application must log all input and changes to data values. 
 4. Record or regularly export all logs to an external location in a way that prevents deletion of logs in case of a security breach of the deployment site(s).
 
 ## Platform Requirements
