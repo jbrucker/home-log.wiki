@@ -17,3 +17,7 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Data Access Objects or Data Access Operations?]]
 - [[Data Access Operations Return Model Objects or Schema Objects?]]
 - [[FastAPI Programming Notes]]
+
+## Testing
+
+[A Guide to Unit Testing with Pytest and SqlAlchemy](https://coderpad.io/blog/development/a-guide-to-database-unit-testing-with-pytest-and-sqlalchemy/) blog post by EzzEddin Abdullah on <https://coderpad.io/>.
