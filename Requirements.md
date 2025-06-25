@@ -41,9 +41,12 @@
 
 ### Functional
 
+- A single data entry (reading) can have multiple values, such as systolic & diastolic blood pressure, plus heart rate (often measured at same time).
+- Data entries can be acquired automatically, such as readings from an environmental sensor.
+- A data entry can be made using a photograph, such as a photo of an electric meter.
 - Graph of data for a selected period.
 - Sort and filter data, such as filter by date range.
-- User can export data to a file or other device.
+- User can export data to a file or other device., e.g. Google Drive.
 - Monitor and block suspicious or excessive use.
 - Later versions will add an Android application, but this is not included in the initial implementation.
 - Notify users when selected events occur, such as unsuccessful login attempt or change to a user's data source.
@@ -51,5 +54,5 @@
 ### Nonfunctional
 
 - Allow other forms of authentication, such as OAuth with other providers, Passkeys, or biometrics on mobile devices.
-- Temporarily block users after a set number of consecutive failed login attempts.
-- Temporarily or permanently block IP addresses after invalid requests, esp. requests for undefined API endpoints.
+- Monitor and block users after a set number of consecutive failed login attempts.
+- Monitor for suspicious activity and block IP addresses or devices when such activity occurs.
