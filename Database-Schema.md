@@ -23,11 +23,6 @@ Each approach has its strengths and weaknesses
 
 The old style syntax for defining a class for a Postgres ORM table model is something like this:
 ```python
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import Column, ForeignKey, func
-# These "convenience" classes are aliases for classes in module sqlalchemy.sql.sqltypes
-from sqlalchemy import String, Integer
-
 Base = declarative_base()
 
 class User(Base):
@@ -36,13 +31,13 @@ class User(Base):
     username = Column(String(50), unique=True, nullable=False)
 
 class UserPassword(Base):
+    __tablename__ = "user_passwords"
     hashed_password = Column(String, nullable=False)
-    user_id = Column(Integer,
-                     ForeignKey("users.id", ondelete="CASCADE"),
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"),
                      nullable=False) 
 ```
 
-The Official **SqlAlchemy 2.0** style for this is:
+The **SqlAlchemy 2.0** official style is:
 
 ```python
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -58,10 +53,14 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(50), nullable=False)
 
 class UserPassword(Base):
+    __tablename__ = "user_passwords"
     hashed_password: Mapped[str] = mapped_column(String, nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
 ```
-
+Inferred values can be omitted, such as `Integer` for primary key, and this:
+```python
+     username: Mapped[str]  # inferred column type is `String`
+```
 Reasons for the change:
 - Type hints to enable type checking tools
 - "Clarity" (ha!)
