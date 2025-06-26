@@ -92,6 +92,7 @@ or:
 ```
 
 ## Populating a Persistence (ORM) Model from a Schema Model
+Any of these techniques can be used.
 
 **1. Use `**user_data.model_dump()` (Pydantic v2) or `**user_data.dict()` (v1 or v2)**
 ```python
@@ -120,7 +121,8 @@ def save_user(user_data: schemas.UserCreate):
 
 **4. Factory method in User model or UserCreate schema**
 
-I think models should not depend on schema, so put the method in UserCreate schema or a separate factory class:
+Define your own method to perform the conversion.
+Models should not depend on schema, so put the method in UserCreate schema or a separate factory class:
 ```python
 def save_user(user_data: schemas.UserCreate):
     user = user_data.as_model()
