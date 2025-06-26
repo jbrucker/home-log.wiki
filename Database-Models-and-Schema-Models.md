@@ -1,0 +1,162 @@
+ORM "Models" describe the structure of entity objects that are persisted to database or other persistent storage.  SqlAlchemy defines the syntax for ORM Models.
+
+Schema Models describe how entity objects are represented. Schema models also provide validation rules and serialization/deserialization. Pydantic defines the syntax for Schema models.
+
+## ORM Table Models
+
+The **SqlAlchemy 2.0** official style is:
+
+```python
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Integer, String
+from sqlalchemy.ext.async import AsyncAttrs
+
+class Base(AsyncAttrs, DeclarativeBase):
+    pass
+
+class User(Base):
+     __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), nullable=False)
+
+class UserPassword(Base):
+    __tablename__ = "user_passwords"
+    hashed_password: Mapped[str] = mapped_column(String, nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+```
+Inferred values can be omitted, such as `Integer` for primary key, and this:
+```python
+     username: Mapped[str]  # inferred column type is `String`
+```
+
+Explanation
+
+- `Mapped[int]` is a generic marker meaning "this is an ORM-mapped attribute"
+- `mapped_column(...)` creates a Column object under the hood, but designed to work with Python typing.
+- in `mapped_column` it is **not necessary** to specify the datatype if it can be inferred from the type hint.
+- the entire `mapped_column` can be omitted if you want the default datatype and inferred properties, i.e.
+  `username: Mapped[str]   # defaults to mapped_column('String', nullable=True)`
+- specify the datatype if needed to add detail (`String(50)`) or disambiguate:
+  `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))`
+
+## Old-Style ORM Models
+
+Prior to SqlAlchemy 2.0, ORM table models were written as:
+```python
+Base = declarative_base()
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, nullable=False)
+    username = Column(String(50), unique=True, nullable=False)
+
+class UserPassword(Base):
+    __tablename__ = "user_passwords"
+    hashed_password = Column(String, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"),
+                     nullable=False) 
+```
+Reasons for the change in SqlAlchemy 2.0:
+- Type hints to enable type checking tools
+- "Clarity" (ha!)
+
+## Schema Models
+
+You can have multiple Pydantic schema models for one persistence model.
+```python
+import pydantic
+from pydantic import EmailStr
+from datetime import datetime, timezone
+
+class UserCreate(pydantic.BaseModel):
+    """User attributes that are given to a service endpoint to create a new User entity."""
+    email: EmailStr
+    username: Optional[str] = None
+
+
+class User(UserCreate):
+    """The complete User schema."""
+    id: int
+    # In model classes, these default to current time
+    created_at: datetime = datetime.now(timezone.utc)
+    updated_at: datetime = datetime.now(timezone.utc)
+    # model_config replaces the Config inner-class in Pydantic 2.0
+    model_config = {
+        "from_attributes": True,
+        "model_class": "User"
+    }
+```
+or:
+```python
+    model_config = ConfigDict(from_attributes=True, model_class="User")
+```
+
+## Populating a Persistence (ORM) Model from a Schema Model
+
+**1. Use `**user_data.model_dump()` (Pydantic v2) or `**user_data.dict()` (v1 or v2)**
+```python
+def save_user(user_data: schemas.UserCreate):
+    user = models.User(**user_data.model_dump())
+```
+- This assumes attribute names in `UserCreate` schema match those in `User` model.
+
+**2. Explicit Assignment of Attributes**
+
+```python
+def save_user(user_data: schemas.UserCreate):
+    user = models.User(
+             username=user_data.username,
+             email=user_data.email
+           )
+```
+- Requires manual updating if new attributes added to model and schema.
+
+**3. Use `model_validate` in SqlAlchemy v2**
+
+```python
+def save_user(user_data: schemas.UserCreate):
+    user = User.model_validate(user_create)
+```
+
+**4. Factory method in User model or UserCreate schema**
+
+I think models should not depend on schema, so put the method in UserCreate schema or a separate factory class:
+```python
+def save_user(user_data: schemas.UserCreate):
+    user = user_data.as_model()
+
+# schemas class
+class UserCreate(BaseModel):
+
+    def as_model(self) -> models.User:
+        return models.User(username=self.username, email=self.email)
+```
+
+## Validation
+
+Validation can be done by SqlAlchemy or Pydantic.
+
+1. SqlAlchemy validates Pydantic schema.  Does not depend on `model_validate` dict values.
+   ```python
+   from models import User
+   user = User.model_validate(user_data)  # user_data is schemas.UserCreate
+   ```
+
+2. Pydantic validates User model against a Pydantic schema:
+   ```python
+   from schemas import UserCreate
+   user_create = UserCreate.model_validate(user)   # user is a models.User
+   ```
+
+This requires `model_config` in the schema definition:
+
+```python
+import pydantic
+from pydantic import EmailStr, ConfigDict
+
+class UserCreate(pydantic.BaseModel):
+    email: EmailStr
+    username: str
+    
+    model_config = ConfigDict(from_attributes=True)  # Replaces 'class Config' inner class
+```
