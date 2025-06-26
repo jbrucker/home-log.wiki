@@ -1,6 +1,10 @@
-ORM "Models" describe the structure of entity objects that are persisted to database or other persistent storage.  SqlAlchemy defines the syntax for ORM Models.
+[ORM Models](#orm-table-models) describe the structure of entity objects that are persisted to database or other persistent storage.  SqlAlchemy defines the syntax for ORM Models.
 
-Schema Models describe how entity objects are represented. Schema models also provide validation rules and serialization/deserialization. Pydantic defines the syntax for Schema models.
+[Schema Models](#schema-models) describe how entity objects are represented. Schema models also provide validation rules and serialization/deserialization. Pydantic defines the syntax for Schema models.
+
+You can [Populate a ORM Model from a Schema Model](#populate-a-orm-model-from-a-schema-model) and vice versa.
+
+[Validation](#validation) can be done by Pydantic or SqlAlchemy.
 
 ## ORM Table Models
 
@@ -91,7 +95,8 @@ or:
     model_config = ConfigDict(from_attributes=True, model_class="User")
 ```
 
-## Populating a Persistence (ORM) Model from a Schema Model
+## Populate a ORM Model from a Schema Model
+
 Any of these techniques can be used.
 
 **1. Use `**user_data.model_dump()` (Pydantic v2) or `**user_data.dict()` (v1 or v2)**
