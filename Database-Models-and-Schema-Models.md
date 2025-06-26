@@ -143,19 +143,19 @@ class UserCreate(BaseModel):
 
 Validation can be done by SqlAlchemy or Pydantic.
 
-1. SqlAlchemy validates Pydantic schema.  Does not depend on `model_validate` dict values.
+1. **SqlAlchemy** validates Pydantic schema object.  Does not depend on `model_validate` dict values.
    ```python
    from models import User
    user = User.model_validate(user_data)  # user_data is schemas.UserCreate
    ```
 
-2. Pydantic validates User model against a Pydantic schema:
+2. **Pydantic** validates User model against a Pydantic schema:
    ```python
    from schemas import UserCreate
    user_create = UserCreate.model_validate(user)   # user is a models.User
    ```
 
-This requires `model_config` in the schema definition:
+Pydantic `model_validate` requires `model_config` in the schema definition:
 
 ```python
 import pydantic
