@@ -23,3 +23,7 @@ A secondary purpose of this project is to explore different database and deploym
 
 [How to Setup Memory Database Test with Pytest and SqlAlchemy](https://medium.com/@johnidouglasmarangon/how-to-setup-memory-database-test-with-pytest-and-sqlalchemy-ca2872a92708) on Medium.com
 
+## References
+
+- [Microsoft Azure REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md) detailed guidance for designing a REST API.  In particular, explains when to return various status codes.
+- [Microsoft Considerations for Service Design](https://github.com/microsoft/api-guidelines/blob/vNext/azure/ConsiderationsForServiceDesign.md)
