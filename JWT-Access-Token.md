@@ -11,7 +11,7 @@ The code in `app/utils/auth.py` uses 3 settings (`app.core.config.settings`).
 
 | Settings  | Env Var  | Explanation                             |
 |-----------|----------|-----------------------------------------|
-| `jwt_algorithm` | `JWT_ALGORITHM` | Hashing algorithm to use. "HS256", "RS256", or "ES256". |
+| `jwt_algorithm` | `JWT_ALGORITHM` | Hashing algorithm to use. "HS256", "ES256", or "RS256". |
 | `secret_key` | `SECRET_KEY` | 256-bit secret key. For HS256 use a 32-byte random number. |
 | `access_token_expire_minutes` | same in uppercase | Access token lifetime, in minutes. |
 
