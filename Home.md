@@ -18,6 +18,7 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Data Access Objects or Data Access Operations?]]
 - [[Data Access Operations Return Model Objects or Schema Objects?]]
 - [[FastAPI Programming Notes]]
+- [[JWT Access Token]]
 
 ## Testing
 
