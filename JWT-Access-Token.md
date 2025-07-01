@@ -2,7 +2,7 @@ The backend service uses a JWT access token for protected endpoints.
 
 The **payload** of the JWT contains (as of this writing) these fields:
 - `user_id`  id of the authenticated user
-- `expiry`   a datetime value containing token expiration date/time.
+- `exp`      a datetime value containing token expiration date/time.
 
 The code in `app/utils/auth.py` uses 3 settings (`app.core.config.settings`).
 `Settings` reads the values from env vars.
