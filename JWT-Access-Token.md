@@ -72,17 +72,17 @@ Here is a concise table of common JWT **registered claims** supported by the `py
 
 | Claim | Meaning                                                                    |
 | ----- | -------------------------------------------------------------------------- |
-| `iss` | **Issuer** — identifies who issued the token                               |
-| `sub` | **Subject** — identifies the subject of the token, e.g., user ID           |
 | `aud` | **Audience** — identifies the recipients the token is intended for         |
 | `exp` | **Expiration Time** — token expiry as UNIX timestamp, must be int          |
+| `iss` | **Issuer** — identifies who issued the token                               |
+| `sub` | **Subject** — identifies the subject of the token, e.g., user ID           |
 | `nbf` | **Not Before** — token is not valid before this time                       |
 | `iat` | **Issued At** — time the token was issued                                  |
 | `jti` | **JWT ID** — unique identifier for the token                               |
 
-`jose.jwt.decode()` automatically validates `exp`, `nbf`, and `iat` if present, and will raise exceptions `ExpiredSignatureError` or `JWTClaimsError` if invalid.
+`jose.jwt.decode()` automatically validates `exp`, `nbf`, and `iat` if present, and will raise exceptions `ExpiredSignatureError` or `JWTClaimsError` if any are invalid.
 
-You can also include **custom claims**, but they are application-specific and not interpreted by `jose`.
+You can also include other standard claims or **custom claims**. Custom claims are application-specific and not interpreted by `jose`.
 
 ### Verify Claims
 
@@ -116,14 +116,14 @@ payload = jwt.decode(
 
 ### How to Get a Random Number for HS256 Secret Key
 
-To get a 32-byte random number use any of these
+The HS256 hash requires a 32-byte random number as secret key. Use any of these
 
-- `openssl rand --hex 32`  at command line
+- Command line: `openssl rand --hex 32`
 - Python `os.urandom(32)`
 - Python `secrets.token_hex(32)` from Python `secrets` module
 
 **Important**: In your unit tests, create a new `SECRET_KEY` in code; don't use the value from your `.env` file. 
-Test output might expose the "real" secret key!
+Test output might expose the "real" secret key.
 
 ### What to return if token expired?
 
