@@ -44,7 +44,7 @@ try:
 except JWTClaimError:
     # one of the claims in the token is invalid (see docs for available claims)
 except ExpiredSignatureError:
-    # the `exp` value has already passed
+    # the `exp` value has already expired
 except JWTError:
     # the signature is invalid
 ```
@@ -53,7 +53,6 @@ To get a readable `datetime` from the `payload["exp"]` value:
 ```python
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
-from tzlocal import get_localzone_name 
 
 expiry =payload["exp"]
 assert isinstance(expiry, int)
