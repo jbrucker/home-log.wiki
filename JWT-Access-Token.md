@@ -41,7 +41,7 @@ To decode:
 ```
 try:
     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-except JWTClaimError:
+except JWTClaimsError:
     # one of the claims in the token is invalid (see docs for available claims)
 except ExpiredSignatureError:
     # the `exp` value has already expired
