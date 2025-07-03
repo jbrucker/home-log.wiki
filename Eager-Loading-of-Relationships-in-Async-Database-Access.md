@@ -72,8 +72,18 @@ user = result.scalar_one()
 |`joinedload` | 1             | Yes - one per parent x child | Many-to-one or small one-to-many where performance matters |
 |`selectinload` | 2           | No                           | General use; one-to-many or many-to-many |
 
-For one-to-one, as in this case, `joinedload` is preferred.  You can also add a `.unique()` operation to the statement to mitigate duplicate rows.
+- `joinedload` uses a `LEFT OUTER JOIN` 
+- `selectinload` uses 2 selects: `SELECT users` and `SELECT userpasswords IN (...)` 
+- For one-to-one, as in this case, `joinedload` is preferred.  You can also add a `.unique()` operation to the statement to mitigate duplicate rows.
+
+Can also use with SqlAlchemy ORM `get` statement:
+```python
+from sqlalchemy.orm import joinedload
+
+user = await session.get(User, user_id, options=[joinedload(User.user_password)])
+```
 
 **Option 2: Avoid accessing unloaded relationships**  
 
 If you know the relationship should be `None` after creation, you can check the foreign key or avoid accessing the relationship property directly.
+
