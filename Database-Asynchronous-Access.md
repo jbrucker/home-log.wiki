@@ -40,3 +40,7 @@ engine - create_async_engine(
             echo=True      # Optional, display SQL on console or log for testing
             )
 ```
+
+## See Also
+
+[[Eager Loading of Relationships in Async Database Access]] for how to load related objects.  Async operations do not support lazy loading of related objects outside a narrow context.
