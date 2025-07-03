@@ -167,3 +167,85 @@ class UserCreate(pydantic.BaseModel):
     
     model_config = ConfigDict(from_attributes=True)  # Replaces 'class Config' inner class
 ```
+
+## Reverse Relationships in ORM Models
+
+
+
+
+### `back_populates` or `backref` in Reverse Relationships?
+
+The difference between `back_populates` and `backref` in SQLAlchemy ORM relationships is in **how the bidirectional relationship is declared and controlled**.
+
+Both are used to create **two-way navigation** between ORM objects, but they differ in:
+
+| Feature                  | `back_populates`                                       | `backref`                                    |
+| ------------------------ | ------------------------------------------------------ | -------------------------------------------- |
+| **Explicit declaration** | You must declare relationships on **both sides**       | Declares **both sides in one place**         |
+| **Control**              | Greater control; each side can have its own config     | Less control; both sides share config        |
+| **Clarity**              | More explicit; easier to read in large schemas         | More concise; good for simple relationships  |
+| **Customization**        | Each side can have independent `cascade`, `lazy`, etc. | Must use `backref()` to customize both sides |
+
+
+## 🔍 Example
+
+### Using `back_populates` (explicit, two-sided)
+
+```python
+class User(Base):
+    __tablename__ = 'users'
+    id = mapped_column(Integer, primary_key=True)
+    user_password = relationship("UserPassword", back_populates="user")
+
+class UserPassword(Base):
+    __tablename__ = 'user_passwords'
+    id = mapped_column(Integer, primary_key=True)
+    user_id = mapped_column(ForeignKey("users.id"))
+    user = relationship("User", back_populates="user_password")
+```
+
+This requires you to define the relationship on **both sides**, and each side can have its own configuration 
+(e.g., `lazy`, `cascade`, `uselist`, etc.).
+
+---
+
+### Using `backref` (automatic, one-sided)
+
+```python
+from sqlalchemy.orm import backref
+
+class User(Base):
+    __tablename__ = 'users'
+    id = mapped_column(Integer, primary_key=True)
+    user_password = relationship("UserPassword", backref="user")
+```
+
+This automatically creates the `user` attribute on `UserPassword` behind the scenes.
+
+If you want to customize the other side, use `backref(...)` with parameters:
+
+```python
+user_password = relationship(
+    "UserPassword",
+    backref=backref("user", lazy="joined", cascade="all, delete")
+)
+```
+
+## When to Use
+
+| Use `back_populates` when...                                          |
+| --------------------------------------------------------------------- |
+| You want **fine-grained control** over each side                      |
+| You need to **customize `lazy`, `cascade`, or `uselist`** differently |
+| You want **explicit clarity** in model definitions                    |
+
+| Use `backref` when...                                            |
+| ---------------------------------------------------------------- |
+| You want **concise code** for simple bidirectional relationships |
+| Both sides can share the same configuration                      |
+
+
+- `back_populates` is **explicit, flexible**, and preferred in complex or production-grade code.
+- `backref` is **concise and automatic**, suitable for simpler cases.
+- Should **not use both together** on the same relationship.  Use one or the other.
+
