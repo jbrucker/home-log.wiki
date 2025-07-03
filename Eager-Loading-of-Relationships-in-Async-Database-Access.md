@@ -52,13 +52,27 @@ Modify the query in `create_user` to eagerly load `user_password` using `selecti
 
 ````python
 # In your DAO or query
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload, joinedload
 
-result = await session.execute(
-    select(User).options(selectinload(User.user_password)).where(User.id == new_user.id)
-)
+stmt = select(User).options(selectinload(User.user_password)).where(User.id == user_id)
+result = await session.execute(stmt)
 user = result.scalar_one()
 ````
+or
+```python
+stmt = select(User).options(joinedload(User.user_password))).where(User.id == user_id)
+result = await session.execute(stmt)
+user = result.scalar_one()
+```
+
+**Comparison**
+
+| Command   | SQL statements  | Risk of Duplicate User rows? |  Use Case     |
+|-----------|-----------------|------------------------------|---------------|
+|`joinedload` | 1             | Yes - one per parent x child | Many-to-one or small one-to-many where performance matters |
+|`selectinload` | 2           | No                           | General use; one-to-many or many-to-many |
+
+For one-to-one, as in this case, `joinedload` is preferred.  You can also add a `.unique()` operation to the statement to mitigate duplicate rows.
 
 **Option 2: Avoid accessing unloaded relationships**  
 
