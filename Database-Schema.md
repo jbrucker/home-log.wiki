@@ -64,9 +64,7 @@ alembic upgrade head
 
 ## 1. Users
 
-Deepseek, modified by team to 
-- store password hashes in separate table
-
+Deepseek, modified by me to store password hashes in separate table
 
 ```sql
 CREATE TABLE users (
@@ -79,7 +77,7 @@ CREATE TABLE users (
 );
 ```
 
-Not all users will have passwords and be authenticated locally.  A better Schema is to store passwords in a separate table:
+Not all users will have passwords and be authenticated locally.  Store passwords in a separate table:
 ```sql
 CREATE TABLE user_passwords (
     user_id       UUID         PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -90,11 +88,12 @@ CREATE TABLE user_passwords (
 ```
 Copilot:  Consider using `BYTEA` instead of `TEXT` for `password_hash` and `salt`.
 
-- **Argon2** and **script** hashes are binary strings, so `BYTEA` is preferred.
-- **Wrong**: The output of Argon2id's `hash()` function is a readable string.
+- **Argon2** and **script** hashes are binary strings, so `BYTEA` is preferred
+  - **Wrong**: The output of Argon2id's `hash()` function is a readable string, similar to bcrypt's.
 - If you encode them using base64 or hex, then `TEXT` is fine.
 - **bcrypt** produces a printable ASCII string (e.g., `$2b$12$...`) so the recommended type is `TEXT`.
 - See [Password Security](Security#password-security) for details of password hashing.
+- `BYTEA` stores arbitrarily long (up to 1GB) binary data. Accepts hex or base64 format for i/o.
 
 ChatGPT
 ```sql
@@ -106,10 +105,10 @@ CREATE TABLE users (
 );
 ```
 
-
 ## 2. User Identities
 
-Deepseek:    
+Deepseek:
+  
 *(I had to remind Deepseek of authentication requirements to get it to create this table)*
 ```sql
 -- Separate table for OAuth identities
@@ -156,7 +155,7 @@ Me: A better uniqueness constraint would be a user can have only 1 OAuth identit
   UNIQUE (user_id, provider)
 ```
 
-2. Homes (Locations)
+2. Homes or Locations
 
 Deekseek:
 ```sql
