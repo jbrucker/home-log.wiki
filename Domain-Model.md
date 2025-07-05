@@ -3,7 +3,7 @@ Initial domain model
 ```mermaid
 classDiagram
     User <-- "*" Device: owns
-    Device <-- "*" Measurement: reading of
+    Device <-- "*" Reading: read value of
     Device --> "0..1" Location
 
     class User {
@@ -30,3 +30,5 @@ classDiagram
         coordinates?
     }
 ```
+
+The `id` attribute of model classes is not part of the domain model, hence not shown.
