@@ -7,8 +7,8 @@ classDiagram
     Device --> "0..1" Location
 
     class User {
-        username: string
         email: EmailStr
+        username: string
         created_at: Datetime
         updated_at: Datetime
 
@@ -16,9 +16,10 @@ classDiagram
     class Device {
         name: string
         description: string
+        owner: User
         unit: Enum~string~
     }
-    class Measurement {
+    class Reading {
         created_at: Timestamp
         created_by: User
         value: float | int
