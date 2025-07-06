@@ -39,9 +39,9 @@ Explanation
 - `mapped_column(...)` creates a Column object under the hood, but designed to work with Python typing.
 - in `mapped_column` it is **not necessary** to specify the datatype if it can be inferred from the type hint.
 - the entire `mapped_column` can be omitted if you want the default datatype and inferred properties, i.e.
-  `username: Mapped[str]   # defaults to mapped_column('String', nullable=True)`
-- specify the datatype if needed to add detail (`String(50)`) or disambiguate:
-  `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))`
+  `username: Mapped[str]` defaults to `mapped_column('String', nullable=True)`
+- specify the data type if you need to add detail (`String(50)` or `DateTime(timezone=True)`), disambiguate, or add options:
+  `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)`
 
 ## Old-Style ORM Models
 
