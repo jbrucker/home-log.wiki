@@ -13,7 +13,7 @@ classDiagram
         updated_at: Datetime
 
     }
-    class Device {
+    class DataSeries {
         name: string
         description: string
         owner: User
