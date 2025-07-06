@@ -2,9 +2,9 @@ Initial domain model
 
 ```mermaid
 classDiagram
-    User <-- "*" Device: owns
-    Device <-- "*" Reading: read value of
-    Device --> "0..1" Location
+    User <-- "*" DataSource: owns
+    DataSource <-- "*" Reading: read value of
+    DataSource --> "0..1" Location
 
     class User {
         email: EmailStr
@@ -13,7 +13,7 @@ classDiagram
         updated_at: Datetime
 
     }
-    class DataSeries {
+    class DataSource {
         name: string
         description: string
         owner: User
