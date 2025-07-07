@@ -3,9 +3,7 @@ Database schema for a PostgreSQL database.
 1. [Database Model Schema](#database-model-schema)
 2. [Rationale for Schema](#rationale-for-schema)
 3. [Length and Size Constraints](#length-and-size-constraints)
-4. [Schema Creation & Management: SQL or SqlAlchemy?](#schema-creation-&-management-sql-or-sqlalchemy)
-
-
+4. [Schema Creation & Management: SQL or SqlAlchemy?](#schema-creation-&-management-sql-or-sqlalchemy?)
 
 # Database Model Schema
 
@@ -73,7 +71,7 @@ Deepseek suggested a table like this:
 -- Separate table for OAuth identities
 CREATE TABLE user_oauth_identities (
     identity_id       UUID          PRIMARY KEY,
-    user_id           INTEGER          REFERENCES users(user_id) ON DELETE CASCADE,
+    user_id           INTEGER       REFERENCES users(user_id) ON DELETE CASCADE,
     provider          VARCHAR(20)   NOT NULL CHECK (provider IN ('line', 'google')),
     provider_user_id  VARCHAR(100)  NOT NULL, -- LINE or Google's unique ID
     email             VARCHAR(100), -- From provider
@@ -115,7 +113,7 @@ Me: A better uniqueness constraint would be a user can have only 1 OAuth identit
   UNIQUE (user_id, provider)
 ```
 
-2. Homes or Locations
+2. Locations, i.e. Homes
 
 Deekseek:
 ```sql
@@ -145,14 +143,17 @@ CREATE TABLE data_sources (
     unit           VARCHAR(20)   NOT NULL,         -- 'kWh', 'gallons', 'm³', etc.
     is_public      BOOLEAN       DEFAULT FALSE,
     created_at     TIMESTAMPTZ   DEFAULT CURRENT_TIMESTAMP,
-    created_by     UUID          REFERENCES users(user_id)
+
     -- optional
+    created_by     INTEGER       REFERENCES users(user_id),
     source_type    VARCHAR(50)   NOT NULL,  -- 'electric', 'water', 'gas', etc.
     location_id    INTEGER       REFERENCES locations(id) ON DELETE SET NULL,
 );
 ```
 
-Suggestion: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by` and/or owner_id.
+- To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by` and/or owner_id.
+- In our app, we don't have a requirement (yet) for one user to create a data source for a different user.
+
 
 
 ## 4. Readings or Data Entries
@@ -429,39 +430,33 @@ CREATE TABLE users (
 
 # Length and Size Constraints
 
-For economy of scale and security, explicit size limits should be placed on fields.
-In particular, string fields.  For consistency we use these size constraints in both SqlAlchemy models
-and Pydantic schema classes.
+Explicit size limits should be placed on fields, particularly strings.
+This is to reduce database table size (incurs cost) and improve security (defend against attackers sending huge values as input data).
 
-Source code: Named constants are `app/core/config.py` and used in models and schema code.
+For consistency we use these size constraints in both SqlAlchemy model classes and Pydantic schema classes.
+Named constants for these values are defined in `app/core/config.py`, and used in models and schema code.
 
-| Field       | Maximum Length                      |
+| Field       | Maximum Length (chars)              |
 |:------------|:------------------------------------|
-| name        | 60                                  |
+| name        | 50                                  |
 | description | 80                                  |
 | address     | 160                                 |
 | email       | 160, as explained below             |
 
-These lengths are **characters**, not bytes.  For non-latin UNIcode chars requiring multi-byte storage, the limits still work in my tests.
+These lengths are **characters**, not bytes.  For non-latin UNIcode chars requiring multi-byte storage, the limits still work in my tests. For example, a 50-char Thai name is correctly stored.
 
 Pydantic has its own length limits for `EmailStr`!  For "username@domain", the max length of username is 64 chars and max length of domainname is 67 chars. A total of 64+1+67 = 132 chars. 
 Far less than the 254 char limit in **RFC 5321**.  So, for a smaller database table I chose 160 instead of 254 chars.
 
-For email addresses with non-latin characters the limit is even less!
-The EmailStr validator raised `ValidationError` for this email:
-
- `EmailStr` uses a built-in [email validator](https://github.com/JoshData/python-email-validator).
-
-
+Pydantic's `EmailStr` uses this built-in [email validator](https://github.com/JoshData/python-email-validator).
 
 [Complete list of Pydantic String Types](https://docs.pydantic.dev/2.0/usage/types/string_types/) on <https://docs.pydantic.dev>.  `NameEmail` accepts strings like `Santa Claus <santa@xmas.org>`. 
 To add size limits to Pydantic schemas, use this syntax:
 
 ```python
-    email: EmailStr = Field(..., max_length=254)   # "..." means a required field
+    email: EmailStr = Field(..., max_length=160)   # "..." means a required field
     username: Optional[str] = Field(None, max_length=50)
 ```
-
 
 ---
 
