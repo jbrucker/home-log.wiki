@@ -427,6 +427,44 @@ CREATE TABLE users (
 
 ---
 
+# Length and Size Constraints
+
+For economy of scale and security, explicit size limits should be placed on fields.
+In particular, string fields.  For consistency we use these size constraints in both SqlAlchemy models
+and Pydantic schema classes.
+
+Source code: Named constants are `app/core/config.py` and used in models and schema code.
+
+| Field       | Maximum Length                      |
+|:------------|:------------------------------------|
+| name        | 60                                  |
+| description | 80                                  |
+| address     | 160                                 |
+| email       | 160, as explained below             |
+
+These lengths are **characters**, not bytes.  For non-latin UNIcode chars requiring multi-byte storage, the limits still work in my tests.
+
+Pydantic has its own length limits for `EmailStr`!  For "username@domain", the max length of username is 64 chars and max length of domainname is 67 chars. A total of 64+1+67 = 132 chars. 
+Far less than the 254 char limit in **RFC 5321**.  So, for a smaller database table I chose 160 instead of 254 chars.
+
+For email addresses with non-latin characters the limit is even less!
+The EmailStr validator raised `ValidationError` for this email:
+
+ `EmailStr` uses a built-in [email validator](https://github.com/JoshData/python-email-validator).
+
+
+
+[Complete list of Pydantic String Types](https://docs.pydantic.dev/2.0/usage/types/string_types/) on <https://docs.pydantic.dev>.  `NameEmail` accepts strings like `Santa Claus <santa@xmas.org>`. 
+To add size limits to Pydantic schemas, use this syntax:
+
+```python
+    email: EmailStr = Field(..., max_length=254)   # "..." means a required field
+    username: Optional[str] = Field(None, max_length=50)
+```
+
+
+---
+
 # Schema Creation & Management: SQL or SqlAlchemy?
 
 The database table schema can be defined using SQL statements or using SqlAlchemy.  Both SqlAlchemy Core and ORM components can create database tables from definitions given in Python code.
