@@ -3,7 +3,7 @@ Database schema for a PostgreSQL database.
 1. [Database Model Schema](#database-model-schema)
 2. [Rationale for Schema](#rationale-for-schema)
 3. [Length and Size Constraints](#length-and-size-constraints)
-4. [Schema Creation & Management: SQL or SqlAlchemy?](#schema-creation-&-management-sql-or-sqlalchemy?)
+4. [Schema Creation: SQL or SqlAlchemy?](#schema-creation-sql-or-sqlalchemy)
 
 # Database Model Schema
 
@@ -460,7 +460,7 @@ To add size limits to Pydantic schemas, use this syntax:
 
 ---
 
-# Schema Creation & Management: SQL or SqlAlchemy?
+# Schema Creation: SQL or SqlAlchemy?
 
 The database table schema can be defined using SQL statements or using SqlAlchemy.  Both SqlAlchemy Core and ORM components can create database tables from definitions given in Python code.
 
