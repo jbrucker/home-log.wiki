@@ -67,6 +67,7 @@ Reasons for the change in SqlAlchemy 2.0:
 ## Schema Models
 
 You can have multiple Pydantic schema models for one persistence model.
+
 ```python
 import pydantic
 from pydantic import EmailStr
@@ -85,10 +86,7 @@ class User(UserCreate):
     created_at: datetime = datetime.now(timezone.utc)
     updated_at: datetime = datetime.now(timezone.utc)
     # model_config replaces the Config inner-class in Pydantic 2.0
-    model_config = {
-        "from_attributes": True,
-        "model_class": "User"
-    }
+    model_config = ConfigDict(from_attributes=True)
 ```
 or:
 ```python
@@ -117,14 +115,8 @@ def save_user(user_data: schemas.UserCreate):
 ```
 - Requires manual updating if new attributes added to model and schema.
 
-**3. Use `model_validate` in SqlAlchemy v2**
 
-```python
-def save_user(user_data: schemas.UserCreate):
-    user = User.model_validate(user_create)
-```
-
-**4. Factory method in User model or UserCreate schema**
+**3. Factory method in User model or UserCreate schema**
 
 Define your own method to perform the conversion.
 Models should not depend on schema, so put the method in UserCreate schema or a separate factory class:
@@ -141,37 +133,48 @@ class UserCreate(BaseModel):
 
 ## Validation
 
-Validation can be done by SqlAlchemy or Pydantic.
+Validation is done by Pydantic.
 
-1. **SqlAlchemy** validates Pydantic schema object.  Does not depend on `model_validate` dict values.
+1. **Schema classes** automatically apply validation rules when you create a new schema object, but not if you assign a new value to an object.
    ```python
-   from models import User
-   user = User.model_validate(user_data)  # user_data is schemas.UserCreate
+   import schemas
+   user = schema.UserCreate(username="Santa", email="santa@xmas.org")
+   # but doesn't validate email here:
+   user.email = "santa@"
    ```
 
-2. **Pydantic** validates User model against a Pydantic schema:
+2. **`model_validate(obj)** class method validates the parameter. `obj` can be a model, a dict, or another schema object and returns a new Pydantic model instance.
    ```python
-   from schemas import UserCreate
-   user_create = UserCreate.model_validate(user)   # user is a models.User
+   import schemas
+   user_in = schemas.UserCreate(username="Santa", email="santa@xmas.org")
+   # validate & create a different schema object (User)
+   user = schemas.User.model_validate(user_in)
+
+   data = {'username': 'harry', 'email': 'hackers@com'}
+   user = schemas.User.model_validate(data)
+   # raises ValidationError because 'email' is malformed
    ```
 
-Pydantic `model_validate` requires `model_config` in the schema definition:
+3. `model_validate_json(json_data)` validate JSON data (against a schema class) and returns an instance of the schema class. 
+
+
+## Update an Existing Model Instance from a Pydantic Schema instance
+
+Suppose `user` is an existing SqlAlchemy model (`models.User`) and `user_data` is a schema instance (`schemas.User`).
+To update only explicitly set fields:
 
 ```python
-import pydantic
-from pydantic import EmailStr, ConfigDict
+update_data = user_data.model_dump(exclude_unset=True)
 
-class UserCreate(pydantic.BaseModel):
-    email: EmailStr
-    username: str
-    
-    model_config = ConfigDict(from_attributes=True)  # Replaces 'class Config' inner class
+for field, value in update_data.items():
+    setattr(user, field, value)
 ```
 
+
+
+Suppose `user` is a model (models.User) and `user_data` is a schema instance (schemas.User or schemas.UserCreate).
+
 ## Reverse Relationships in ORM Models
-
-
-
 
 ### `back_populates` or `backref` in Reverse Relationships?
 
