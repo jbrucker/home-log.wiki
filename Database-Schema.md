@@ -468,16 +468,16 @@ Each approach has its strengths and weaknesses
 
 | Aspect            | SqlAlchemy                                | Direct SQL                           |
 |:------------------|:------------------------------------------|:-------------------------------------|
-| Integration       | Models and logic defined in Python        |Tables in SQL, logic in Python        |
+| Integration       | Models and logic defined in Python        |Tables defined in SQL, logic in Python |
 | DRY?              | Yes - models define table structure       |No - models duplicate table structure |
 | Migrations        | Automatic using Alembic                   |Manual, but can automate with Alembic |
-| Programmatic Reuse | Yes. Can regenerate tables from code.    |Somewhat tied to database. Manual database recreation |
+| Programmatic Reuse | Yes. Can regenerate tables from code.    |Somewhat tied to database.            |
 | Database agnostic | Yes                                       |No                                    |
 | Type Safety       | IDE support for type checking & hinting   |Yes if you define models for tables   |
 | Model evolution   | Schema automatically updated as models change | Manually revise schema.          |
-| Data validation   | In code                                   |Done by database                      |
+| Data validation   | In code                                   |Done by database but can add Pydantic schema  |
 | Precision schema  | Less than raw SQL, limited access to Postgres features | Full access to database capabilities |
-| Docker Integration |Harder - need Python code to create database in db container | Easy & reproducable using init scripts in db container |
+| Docker Integration |Harder - need Python code to create database in db container | Easy & reproducible using init script in db container |
 
 ChatGPT's Recommendation for this Application
 
