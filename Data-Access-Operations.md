@@ -1,17 +1,17 @@
-[Should DAO operations return model objects or schema objects?](#should-dao-operations-return-model-objects-or-schema-objects)
+1. [Should DAO operations return model objects or schema objects?](#should-dao-operations-return-model-objects-or-schema-objects)
+   - Design Decision (June 2025): DAO return SqlAlchemy model instances, not schema instances.
+
+2. [Flexible `get_entity_by` method for DAO](#flexible-get_entity_by-method-for-dao)
+   - How to write a single `get_entities_by(session, filters, conditions)` that accepts a variety of filters and conditions, instead of specific methods like `get_entities_by_name`, `get_entities_by_owner`, ...
+
+## Should DAO operations return model objects or schema objects?
 
 Design Decision (June 2025): DAO return SqlAlchemy model instances, not schema instances.
 
-Rationale:
-- *Preserve Whole Object* design principle
-- *Separation of Concerns*. DAO is concerned with retrieving data as models, not in how its presented (schema).
-- See below for other reasons.
-
-[Flexible `get_entity_by` method for DAO](#flexible-get_entity_by-method-for-dao)
-
-How to write a single `get_entities_by(session, filters, conditions)` that accepts a variety of filters and conditions, instead of specific methods like `get_entities_by_name`, `get_entities_by_owner`, ...
-
-## Should DAO operations return model objects or schema objects?
+> Rationale:
+> - *Preserve Whole Object* design principle
+> - *Separation of Concerns*. DAO is concerned with retrieving data as models, not in how its presented (schema).
+> - Other reasons explained below.
 
 Consider these CRUD operations for User objects:
 
@@ -45,11 +45,11 @@ async def create_user(session: AsyncSession, user_data: schemas.UserCreate) -> s
 
 Each of these CRUD operations return a Pydantic **schema object** instead of ORM **model object**.
 
-Why?
+**Why?**
 
 ---
 
-Returning Pydantic schema objects instead of SQLAlchemy model objects is an architectural choice that offers some benefits, especially in web applications and API development. Here's why this pattern is recommended (according to DeepSeek):
+According to *Deepseek* the rationale are:
 
 ### 1. Separation of Concerns
 
@@ -59,7 +59,7 @@ Returning Pydantic schema objects instead of SQLAlchemy model objects is an arch
 By returning schemas, you enforce a clean separation between how data is stored and how it's presented.
 
 **My View:**
-- So why not convert to schemas at the application layer?  That is, the REST API endpoints.
+- A better *separation of concerns* is for the REST API endpoints to be concerned with presentation, DAO to be concerned with data (model) persistence.
 
 ### 2. Security & Data Filtering
 
@@ -81,8 +81,8 @@ class UserPublic(BaseModel):
 ```
 
 **My View:** 
-- This is unnecessary. A REST endpoint serializes the result itself (typically to JSON), or convert it to a schema object and let FastAPI do automatic serialization.
-- The serialization methods (provided by Pydantic schema classes) accept a SqlAlchemy model object as parameter.
+- This is unnecessary. A REST endpoint serializes the result itself (typically to JSON), or converts it to a schema object and lets FastAPI do automatic serialization.
+- The serialization methods (provided by Pydantic) accept a SqlAlchemy model object as parameter.
 - Returning a model object from the DAO gives the REST endpoint a chance to catch validation errors itself, instead of doing it at the data access layer.
 
 
@@ -90,7 +90,7 @@ class UserPublic(BaseModel):
 
 SQLAlchemy objects:
 - Contain circular relationships (e.g., `user.posts[0].author`)
-- Have lazy-loaded attributes that may trigger unexpected DB queries
+- Have lazy-loaded attributes that may trigger unexpected DB queries (*wrong:* they trigger exceptions)
 - Include SQLAlchemy-specific metadata that shouldn't be serialized
 
 Pydantic schemas:
@@ -99,8 +99,8 @@ Pydantic schemas:
 - Prevent accidental data leaks or N+1 query problems
 
 **My View:**
-- Lazy instantiation can be useful at the application layer.  Unused data (esp. 1-to-many refs) is never retrieved from the database.
-- On the other hand, if the session is closed before lazy attributes are instantiated it can cause an exception.
+- If you need eager instantiation you should do it in the context of a session, that is, in the DAO.
+- If the session is closed before lazy attributes are instantiated it can cause an exception, esp. using async code.
 - The application layer would use Pydantic to perform serialization anyway, so there is no risk of leaking metadata or sensitive data.
 
 ### 4. Validation Guarantees
@@ -119,8 +119,8 @@ You get automatic validation that:
 - No extra fields slip through
 
 **My View:**
-- The application layer (FastAPI function) can perform serialization itself. This gives it a chance to catch any validation or serialization errors.  
-- A validation error would indicate the Pydantic `User` schema is inconsistent with the database constraints.
+- The application layer (FastAPI function) can perform serialization and validation itself. It is a better place to catch validation/serialization errors.   
+- A validation error in converting model -> schema indicates the Pydantic schema is inconsistent with the database constraints (given in model definition). A programming error.
 
 ### **5. Versioning & API Stability**
 
@@ -184,8 +184,7 @@ These references that support the practice of returning Pydantic schemas instead
   > *"By using Pydantic models/schemas, you can define the exact data structure you want to receive and return, independently of your database structure."*
 
 **Not!**
-
-In this reference, the example code returns a database table model!  The example uses `SQLModel` instead of SqlAlchemy, where a model class can be both a database table model **and** a Pydantic data model.
+- In this reference, the example code returns a database table model!  The example uses `SQLModel` instead of SqlAlchemy, where a model class can be both a database table model **and** a Pydantic data model.
 
 The example for a FastAPI endpoint uses a database model throughout the function.  It then uses the FastAPI `response_model=` field on the decorator to automatically convert to a schema model on return.  In this code `Hero` is the database model and contains all fields (including private data), `HeroPublic` is a schema model.
 ```python
@@ -196,7 +195,6 @@ def read_hero(hero_id: int, session: SessionDep):
         raise HTTPException(status_code=404, detail="Hero not found")
     return hero
 ```
-
 
 ### 2. Pydantic Documentation
 
@@ -243,6 +241,7 @@ def read_hero(hero_id: int, session: SessionDep):
 2. **Forward Compatibility**: Google API Design Guide [advises decoupling](https://cloud.google.com/apis/design/resources) internal storage from external representations.
 3. **Performance**: Pydantic's compiled validation is faster than ad-hoc ORM serialization (benchmarked in [Pydantic v2 vs. v1](https://docs.pydantic.dev/latest/blog/pydantic-v2/#performance)).
 
+---
 
 ## Flexible `get_entity_by` method for DAO
 
