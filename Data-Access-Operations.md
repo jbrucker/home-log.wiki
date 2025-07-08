@@ -1,6 +1,20 @@
+[Should DAO operations return model objects or schema objects?](#should-dao-operations-return-model-objects-or-schema-objects)
+
+Design Decision (June 2025): DAO return SqlAlchemy model instances, not schema instances.
+
+Rationale:
+- *Preserve Whole Object* design principle
+- *Separation of Concerns*. DAO is concerned with retrieving data as models, not in how its presented (schema).
+- See below for other reasons.
+
+[Flexible `get_entity_by` method for DAO](#flexible-get_entity_by-method-for-dao)
+
+How to write a single `get_entities_by(session, filters, conditions)` that accepts a variety of filters and conditions, instead of specific methods like `get_entities_by_name`, `get_entities_by_owner`, ...
+
 ## Should DAO operations return model objects or schema objects?
 
 Consider these CRUD operations for User objects:
+
 ```python
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,14 +26,6 @@ from .models import User
 async def get_user(session: AsyncSession, user_id: int) -> schemas.User | None:
     """Get a user by ID and return as Pydantic schema."""
     stmt = select(User).where(User.id == user_id)
-    result = await session.execute(stmt)
-    if user := result.scalar_one_or_none():
-        return schemas.User.model_validate(user)
-    return None
-
-async def get_user_by_email(session: AsyncSession, email: EmailStr) -> schemas.User | None:
-    """Get a user by email and return as Pydantic schema."""
-    stmt = select(User).where(User.email == email)
     result = await session.execute(stmt)
     if user := result.scalar_one_or_none():
         return schemas.User.model_validate(user)
@@ -53,7 +59,7 @@ Returning Pydantic schema objects instead of SQLAlchemy model objects is an arch
 By returning schemas, you enforce a clean separation between how data is stored and how it's presented.
 
 **My View:**
-- So why not do it at the application layer?  That is, the REST API endpoints.
+- So why not convert to schemas at the application layer?  That is, the REST API endpoints.
 
 ### 2. Security & Data Filtering
 
@@ -75,8 +81,9 @@ class UserPublic(BaseModel):
 ```
 
 **My View:** 
-- This is unnecessary. A REST endpoint would serialize the result itself (typically JSON), or convert it to a schema object and let FastAPI do automatic serialization.
-- This gives the REST endpoint a chance to catch validation errors itself, instead of doing it at the data access layer. 
+- This is unnecessary. A REST endpoint serializes the result itself (typically to JSON), or convert it to a schema object and let FastAPI do automatic serialization.
+- The serialization methods (provided by Pydantic schema classes) accept a SqlAlchemy model object as parameter.
+- Returning a model object from the DAO gives the REST endpoint a chance to catch validation errors itself, instead of doing it at the data access layer.
 
 
 ### 3. Serialization Safety
@@ -232,8 +239,51 @@ def read_hero(hero_id: int, session: SessionDep):
 ### Key Technical Reasons Cited
 
 1. **Security**: OWASP recommends this pattern to prevent [Mass Assignment Vulnerabilities](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html).
+   - My design uses Schema instances for data input parameters to DAO.
 2. **Forward Compatibility**: Google API Design Guide [advises decoupling](https://cloud.google.com/apis/design/resources) internal storage from external representations.
 3. **Performance**: Pydantic's compiled validation is faster than ad-hoc ORM serialization (benchmarked in [Pydantic v2 vs. v1](https://docs.pydantic.dev/latest/blog/pydantic-v2/#performance)).
 
-This practice is now standard in modern Python web development, endorsed by major frameworks and security guidelines.
 
+## Flexible `get_entity_by` method for DAO
+
+Using `DataSources` (model) as an example:
+
+```python
+from sqlachemy import select, and_
+from app.models import DataSource
+
+async def get_data_sources_by(session: AsyncSession, *conditions, **filters) -> list[DataSource]:
+    """Get all entities matching the specified conditions and filters.
+
+       :param conditions: zero or more SqlAlchemy conditions 
+       :param filters: named assignments of required attribute values, e.g. `owner_id=12`.
+                       The name must by an attribute of models.DataSource
+    """
+    stmt = select(DataSource)
+    all_conditions = list(conditions)
+    if filters:
+        all_conditions += [getattr(DataSource, k) == v for k, v in filters.items()]
+    if all_conditions:
+        stmt = stmt.where(and_(*all_conditions))
+    result = await session.execute(stmt)
+    return result.scalars().all()
+```
+
+Example usage:
+```python
+from datetime import datetime, timezone
+from app import models
+
+# Find by owner and name contains some text
+await get_data_sources_by(
+    session,
+    models.DataSource.owner_id == 11,
+    models.DataSource.name.contains("Electric")
+)
+
+# Find by created_at <= some datetime
+await get_data_sources_by(
+    session,
+    models.DataSource.created_at <= datetime(2024, 1, 1, tzinfo=timezone.utc)
+)
+```
