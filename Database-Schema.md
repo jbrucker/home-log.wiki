@@ -116,7 +116,7 @@ Me: A better uniqueness constraint would be a user can have only 1 OAuth identit
   UNIQUE (user_id, provider)
 ```
 
-2. Locations, i.e. Homes
+## 2. Locations, i.e. Homes
 
 Deekseek:
 ```sql
@@ -155,7 +155,7 @@ CREATE TABLE data_sources (
 ```
 
 - To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by` and/or owner_id.
-- In our app, we don't have a requirement (yet) for one user to create a data source for a different user.
+- In our app, we don't have a requirement (yet) for one user to create a data source for a different user so `created_by` isn't needed.
 
 
 
@@ -174,7 +174,7 @@ CREATE TABLE readings (
     value          NUMERIC      NOT NULL,             -- integer or decimal
     timestamp      TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP,
     recorded_at    TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP, -- optional, if record date may differ from reading date
-    recorded_by    INTEGER      REFERENCES users(id),
+    recorded_by    INTEGER      REFERENCES users(id),      -- if someone other than owner can store a reading
     notes          TEXT,
     quality_flag   VARCHAR(20)  CHECK (quality_flag IN ('good', 'questionable', 'bad', 'estimated')),
     metadata       JSONB        -- For additional context like weather conditions
