@@ -41,13 +41,16 @@ CREATE TABLE user_passwords (
 
 `password_hash` can be stored as `TEXT`, `STRING(n)`, or `BYTEA` (binary up to 1GB). I chose `TEXT` because:
 
-- The Argon2id (preferred hash algorithm) `hash()` function outputs a printable string, such as:    
+- The output of both Argon2id (preferred hash algorithm) and bcrypt are readable strings. bcrypt output is byte encoded but easily converted to ASCII using `string.decode()`.
+- The **Argon2id** `hash()` function outputs a 97-char string, such as:    
   `$argon2id$v=19$m=65536,t=3,p=4$p29WTJJnZcDXPGtorG/LwQ$J+yA7NL8hEp/qiKQQooZt1tCUpOXK2DXjwGoKx9Arvg`
-- **bcrypt** (2nd choice for password hashing) also produces a printable ASCII string:
+- **bcrypt** `hashpw` produces a 60-byte string (still readable), such as (after decoding):
   `$2b$12$CwTycUXWue0Thq9StjUM0uJ8oyfppUIF2M5n6m8/NBJYf8c6vUZ1u`
-- Both Argon2 and bcrypt can generate their own salt and include it in the hash, so we do not need a `salt` field in the table.
+- Both Argon2 and bcrypt store the "salt" as part of the output, so we do not need a `salt` field in the table.
+- Both `VARCHAR(n)` and `TEXT` result in same table size (actual string size + 1-4 bytes to record length). I chose TEXT for flexibility (no length limit).
 - See [Password Security](Security#password-security) for details of password hashing.
-- In PostgreSQL ORM, to use `user_id` as both primary key and foreign key in `UserPassword` write:
+
+- In PostgreSQL ORM, to specify `user_id` as both primary key and foreign key in `UserPassword` write:
   ```python
      class UserPassword(Base):
          ...
