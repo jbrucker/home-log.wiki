@@ -89,7 +89,7 @@ Seems redundant.
 
 The `response_model` and return type hint serve complimentary purposes:
 
-### 1. Return Type Hint, e.g `-> schemas.User`
+### 1. Return Type Hint, `-> schemas.User`
 
 - Primarily for **editor support** and type checking.
 - FastAPI **does not use it** to generate OpenAPI documentation or enforce response serialization.
