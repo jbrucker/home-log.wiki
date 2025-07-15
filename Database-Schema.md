@@ -116,12 +116,13 @@ Me: A better uniqueness constraint would be a user can have only 1 OAuth identit
   UNIQUE (user_id, provider)
 ```
 
-## 2. Locations, i.e. Homes
+## 3. Locations
 
-Deekseek:
+Suggested by Deepseek but not ChatGPT.
+
 ```sql
-CREATE TABLE homes (
-    home_id           UUID          PRIMARY KEY,
+CREATE TABLE locations (
+    id                UUID          PRIMARY KEY,
     name              VARCHAR(100)  NOT NULL,
     address           TEXT,
     timezone          VARCHAR(50)   DEFAULT 'UTC',
@@ -132,9 +133,8 @@ CREATE TABLE homes (
 
 Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `created_by`.
 
-ChatGPT:  No table suggested
 
-## 3. Data Sources
+## 4. Data Sources
 
 Deepseek:
 ```sql
@@ -159,7 +159,7 @@ CREATE TABLE data_sources (
 
 
 
-## 4. Readings or Data Entries
+## 5. Readings or Data Entries
 
 There may be many readings and we might want to enable off-line recording of readings, so UUID is preferred as key.
 For better indexing and localized data retrieval consider:
@@ -187,7 +187,7 @@ CREATE INDEX idx_readings_source_timestamp ON readings(source_id, recorded_at DE
 Copilot: To preserve referential integrity, add `ON DELETE SET NULL` or `ON DELETE CASCADE` to `recorded_by`.
 
 
-## 5. Permissions
+## 6. Permissions
 
 A Many-to-Many Relationship between Users and Data Sources
 
@@ -216,7 +216,7 @@ CREATE TABLE source_permissions (
 );
 ```
 
-## 6. Optional Data Validators
+## 7. Optional Data Validators
 
 Only ChatGPT suggested this.
 > Actual data validation may be more complex, such as requiring non-decreasing values.
@@ -232,7 +232,7 @@ CREATE TABLE data_validators (
 );
 ```
 
-## 7. Audit Logging
+## 8. Audit Logging
 
 Only ChatGPT suggested this table.
 ```sql
