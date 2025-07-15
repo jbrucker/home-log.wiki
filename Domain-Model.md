@@ -2,8 +2,8 @@ Initial domain model
 
 ```mermaid
 classDiagram
-    User <-- "*" DataSource: owns
-    DataSource <-- "*" Reading: read value of
+    User --> "*" DataSource: owns
+    DataSource <-- "*" Reading: values from
     DataSource --> "0..1" Location
 
     class User {
@@ -22,7 +22,7 @@ classDiagram
     class Reading {
         created_at: Timestamp
         created_by: User
-        value: float | int
+        values: Any[*]
     }
     class Location {
         name
