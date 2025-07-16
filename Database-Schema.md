@@ -8,7 +8,7 @@ Database schema for a PostgreSQL database.
 # Database Model Schema
 
 > In this application, the database schema are generated from SqlAlchemy model classes
-> in the `app.models` source code module or file [app/models.py](../blob/master/backend/app/models.py).  
+> in the `app.models` source module or source file [app/models.py](../blob/master/backend/app/models.py).  
 > The SQL schema shown here for reference and rationale.
 
 ## 1. Users
