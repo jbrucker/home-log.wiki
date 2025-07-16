@@ -28,7 +28,9 @@ class UserPassword(Base):
     hashed_password: Mapped[str] = mapped_column(String, nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
 ```
-Inferred values can be omitted, such as `Integer` for primary key, and this:
+Inferred values can be omitted, such as `Integer` for primary key(in code above). 
+You can completely omit `mapped_column` and accepted inferred or default values, as in:
+
 ```python
      username: Mapped[str]  # inferred column type is `String`
 ```
@@ -67,6 +69,7 @@ Reasons for the change in SqlAlchemy 2.0:
 ## Schema Models
 
 You can have multiple Pydantic schema models for one persistence model.
+Each schema provides a subset of attributes for a particular purpose.
 
 ```python
 import pydantic
