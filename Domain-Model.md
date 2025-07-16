@@ -17,7 +17,8 @@ classDiagram
         name: string
         description: string
         owner: User
-        unit: Enum~string~
+        value_names: string[*]
+        units: string[*]
     }
     class Reading {
         created_at: Timestamp
@@ -32,3 +33,5 @@ classDiagram
 ```
 
 The `id` attribute of model classes is not part of the domain model, hence not shown.
+
+`Reading.values` may be implemented as a dict (Map), with value names as keys.
