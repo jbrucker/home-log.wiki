@@ -55,12 +55,6 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, nullable=False)
     username = Column(String(50), unique=True, nullable=False)
-
-class UserPassword(Base):
-    __tablename__ = "user_passwords"
-    hashed_password = Column(String, nullable=False)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"),
-                     nullable=False) 
 ```
 Reasons for the change in SqlAlchemy 2.0:
 - Type hints to enable type checking tools
@@ -173,9 +167,6 @@ for field, value in update_data.items():
     setattr(user, field, value)
 ```
 
-
-
-Suppose `user` is a model (models.User) and `user_data` is a schema instance (schemas.User or schemas.UserCreate).
 
 ## Reverse Relationships in ORM Models
 
