@@ -23,9 +23,10 @@ Deepseek gave more detailed answers and even provided benchmark results, which i
   - integrations with other services
 
 
-- [Neon](https://neon.com)
-  - Free tier: 0.5 GB storage, 190 compute hours/mo, 5 GB/mo egress
-  - Paid tier: $19/month, 100 projects, 10 GB storage, 300 compute hours
+- [Neon](https://neon.com) Free Tier
+  - 0.5 GB storage, Postgres DB
+  - 190 compute hours/mo, 5 GB/mo egress
+  - Paid tier: $19/month, 100 projects, 10 GB storage, 300 compute hours/mo
 
 - [Firebase Firestore Spark Plan](https://firebase.google.com/pricing) free & paid tier
   - NoSQL document DB
@@ -46,13 +47,12 @@ Deepseek gave more detailed answers and even provided benchmark results, which i
   - Cloudflare also provides web hosting. For the back-end, consider [Cloudflare Workers](https://workers.cloudflare.com/)
  which have a generous free tier.  Cloudflare provides free storage and unlimited access for static pages.
 
-- [CockroachDB](https://www.cockroachlabs.com/pricing/) free tier
+- [CockroachDB](https://www.cockroachlabs.com/pricing/) free tier.  
   - 10 GB storage
   - 50 M requests/mo
   - Available on GCP and AWS
   - daily and hourly backups
-  - PostgreSQL compatible distributed database
-  - This does not look like a good choice.
+  - Drawbacks: not fully Postgres compatible, high latency, high resource usage.
 
 - [Tembo](https://tembo.io/pricing/) open-source serverless platform for Postgres. Free tier includes:
   - unlimited databases
