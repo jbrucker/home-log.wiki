@@ -5,9 +5,9 @@ The project wants to use a cloud-hosted database with
 - low-cost paid tier in case usage exceeds the free tier
 
 Features to pay attention to 
-- kind of database (Postgres, SQLite)
+- kind of database used (Postgres, SQLite, NoSql datastores)
 - storage quota
-- cost to export data, aka network egress
+- cost to export data, *aka* network egress costs
 - daily usage limits
 
 To discover and compare databases I searched the web and asked questions to both ChatGPT and Deepseek.
