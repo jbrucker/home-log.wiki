@@ -12,8 +12,8 @@ A secondary purpose of this project is to explore different database and deploym
 ## Development
 
 - [Project Plan](https://github.com/users/jbrucker/projects/11) as a Github Project
-- [[Database Alternatives|Database]]
-- [[Cloud Hosting Alternatives|Cloud-Hosting]]
+- [[Application Hosting|Cloud Hosting for Application and Database]]
+- [[Database Alternatives and Hosting|Database Hosting]]
 - [[Database Schema]]
 - [[Data Access Objects or Data Access Operations?]]
 - [[Data Access Operations]]
