@@ -7,22 +7,22 @@ I selected the following
 | Component     | Rationale                                 | Drawbacks or Negatives                         |
 |---------------|-------------------------------------------|------------------------------------------------|
 | Python for backend | WS tools are more mature, scalable, and secure than Javascript frameworks. Python is simpler than Java REST frameworks with more deployment options. | Async behavior rather complex in Python. |
-| FastAPI for WS | Much faster than Django RestFramework, good async support, excellent documentation, large community. | Less consistent and elegant syntax for WS endpoints than Django or Java REST API; requires separate "schema" classes for models that result in a lot of duplicate code. |
+| FastAPI for Web Service | Much faster than Django RestFramework, good async support, excellent documentation, large community. | Less consistent and elegant syntax for WS endpoints than Django or Java REST API; requires separate "schema" classes for models that result in some duplicate code. |
 | Postgres DB; Sqlite for testing | Free & well supported. RDBMS is appropriate for structured data in this app. Both have async interfaces. | - |
  
 The backend services can be implemented using standard synchronous Python code or asynchronous code.
 
-Asynchronous code has higher throughput -- up to 10X faster for I/O bound applications.  I expect the web service and database will be running on different cloud services and/or different containers, hence database access will occur over the network, which adds variable latency. 
+Asynchronous code has higher throughput -- up to 10X faster for I/O bound applications.  I expect the web service and database will be running on a separate cloud services or different container from the web service, hence there may be network latency. 
 
 The drawbacks of async code are complexity and less support.  
-- PostgreSQL 2.0 mainstreams support for async mode, but it requires separate packages and is much less widely used.
+- PostgreSQL 2.0 mainstreams support for async mode, but it requires separate packages and is much less widely used. Some operations don't work.
 - Sqlite support for async is by a 3rd party package that still has not reached version 1.0
 - Testing async code is more complex and also requires extra packages.  
 - My own limited understanding of async code in Python may result in code defects.
 
-**Design**
+## Design Guidelines
 
-As usual, strive for a component-based design with loose coupling.  In this way, if we want to replace the framework or library used to implement any component, it can be changed with low impact on the rest of the code.
+As usual, strive for a component-based design with loose coupling.  We should be able to replace the framework or library used in a component with low (or no) change needed in the rest of the code.
 
 ## Architecture Suggested by AI Engines
 
@@ -51,5 +51,7 @@ I asked follow-up questions, such as:
 
 
 ## Alternative Stacks for Development and Deployment
+
+I compared Javascript and Python for the backend web service, and a few REST frameworks for each language.
 
 [[FastAPI and Firebase Comparison]]
