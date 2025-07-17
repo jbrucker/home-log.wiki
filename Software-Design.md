@@ -9,46 +9,50 @@ a possible structure is:
 
 Packages have `__init__.py` files that are not shown here.
 ```bash
-homelog/
+.env                            # Env variable definitions. Not committed to Git.
+sample.env                      # Sample .env, with explanations.
+backend/
 ├── app/
-│   ├── api/
-│   │   ├── v1/              # REST handlers for endpoints
-│   │   │   ├── devices.py   # Service handlers for "devices" endpoints, e.g. "/devices/{id}"
-│   │   │   ├── locations.py
-│   │   │   ├── measurements.py
+│   ├── routers/
+│   │   ├── v1/                 # REST handlers for endpoints
+│   │   │   ├── data_sources.py # Service handlers for "device" endpoints, e.g. an electric meter
+|   │   │   ├── locations.py
+│   │   │   ├── readings.py
 │   │   │   ├── users.py
 │   │   │   └── auth.py
 │   ├── core/
-│   │   ├── config.py       # App settings. Access to env variables and other app settings.
-│   │   ├── database.py     # Database connection and session management
-│   │   └── security.py     # Auth utilities
-│   ├── data_access/        # Data access operations. Possible names: data, persistence, repositories, storage
-│   │   ├── devices_dao.py 
+│   │   ├── config.py           # App settings. Access to env variables and other app settings.
+│   │   ├── database.py         # Database connection and session management
+│   │   └── security.py         # Auth utilities
+│   ├── data_access/            # Data access operations. Other names: data, persistence, storage
+│   │   ├── base_dao.py         # Common code for DAO methods
+│   │   ├── data_source_dao.py 
 │   │   ├── ...
-│   │   ├── users_dao.py
-│   │   └── base.py         # (Optional) Common functionality for persistence operations
-│   ├── models/             # ORM models. May be a single file (models.py)
-│   │   ├── devices.py 
+│   │   ├── 
+│   │   └── users_dao.py
+│   ├── models/                 # ORM models. Initially all models in a single file (models.py)
+│   │   ├── data_source.py 
 │   │   ├── ...
-│   │   └── users.py
-│   ├── schemas/            # Schema for models, including validation and serialization using Pydantic
-|   |   |                   # Like models, these may be in a single file (schemas.py)
-│   │   ├── devices.py      # Too many modules named "users", "devices", etc.
-│   │   └── users.py
-│   ├── services/           # Business logic
+│   │   └── user.py
+│   ├── schemas/                # Schema for models, including validation and serialization using Pydantic
+|   |   |                       # Like models, initially these are in a single file schemas.py
+│   │   ├── data_source.py      # Too much name confusion.
+│   │   └── user.py
+│   ├── services/               # Business logic
 │   │   ├── home_service.py
 │   │   └── sensor_service.py
 │   ├── utils/
-│   │   └── validators.py   # (Optional) Custom Pydantic validators. May be in schemas
-│   └── main.py             # FastAPI app initialization
+│   │   ├── jwt.py              # JWT token creation, validation, and data extraction
+│   │   └── validators.py       # (Optional) Custom Pydantic validators. May be in schemas
+│   └── main.py                 # FastAPI app initialization
 ├── tests/
-│   ├── __init__.py
-│   ├── conftest.py         # Test fixtures
-│   ├── test_api/           # API endpoint tests
-│   └── test_services/      # Service layer tests
-├── migrations/             # Alembic migrations
+│   ├── conftest.py             # Session level test configuration, i.e. startup and shutdown
+│   ├── fixtures.py             # Test fixtures, available in tests using dependency injection
+│   └── test_*.py               # Unit tests
+├── migrations/                 # Alembic migrations
 ├── requirements.txt
-└── README.md
+├── README.md                   # README for the backend component
+└── setup.cfg                   # Old-style "conf" file, used for pytest configuration, at least.
 ```
 
 ### Key Files Explained
@@ -56,8 +60,8 @@ homelog/
 #### 1. Database Layer and ORM
 
 Using SqlAlchemy ORM for persistence operations. 
-All models should extend a common `Base` class, which I defined in `core/database.py`
-since it needs the engine to perform any schema operations.
+All models should extend a common `Base` class, which is defined in `core/database.py`
+since it needs the database engine to perform any schema operations.
 
 For models I use the SqlAlchemy 2.0 syntax, including `Mapped[type]` and `mapped_column`,
 which differs from syntax used in most tutorials and examples.
@@ -72,18 +76,33 @@ without risk of id collision.
 ```python
 """User model"""
 from datetime import datetime
-from sqlalchemy import String, Integer, TIMESTAMP, func
+from sqlalchemy import String, Integer, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-# database knows about the engine, so let it create a shared Base
+# database knows about the engine, so let it create a shared Base class
 from app.core.database import Base, db
+from app.config.config import MAX_EMAIL, MAX_NAME
 
 class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True, nullable=False)
-    email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
-    username: Mapped[str] = mapped_column(String(50))
-    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
+    email: Mapped[str] = mapped_column(String(MAX_EMAIL), unique=True, nullable=False)
+    username: Mapped[str] = mapped_column(String(MAX_NAME))
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, 
+                                                 server_default=func.now())
+```
+Using server-side operations like `server_default=func.now()` with async code throws exceptions.
+This is a known issue. So in actual code I replace server-side operations with client-side
+such as:
+```python
+def utcnow() -> datetime:
+    """Return the current datetime as a timezone aware value."""
+    return datetime.now(timezone.utc)
+
+class User(Base):
+    ...
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, 
+                                                 default=utc_now)
 ```
 
 #### 2. Pydantic Schemas
@@ -142,7 +161,7 @@ async def create_user(session: AsyncSession, user_data: schemas.UserCreate) -> m
     :raises IntegrityError: if uniqueness constraint(s) violated
     :raises ValueError: if any required values are missing or invalid
     """
-    user = models.User(email=user_data.email, username=user_data.username)
+    user = models.User(**user_data.model_dump())
     session.add(user)
     await session.commit()
     await session.refresh(user)
@@ -150,7 +169,7 @@ async def create_user(session: AsyncSession, user_data: schemas.UserCreate) -> m
 ```
 
 
-#### 4. API Endpoints (`app/api/v1/measurements.py`)
+#### 4. API Endpoints (FastAPI route handlers)
 
 The API endpoints try to follow REST design guidelines, and implemented using FastAPI.
 
@@ -198,14 +217,14 @@ class SensorService:
 
 ### Design Principles 
 
-According to code generating Chatbots, this code shows:
+According to the code generating Chat-bots, this code shows:
 
 1. **Separation of Concerns**:
    - `models.py`: Pure database schema (SQLAlchemy)
    - `schemas.py`: API data contracts (Pydantic)
    - `user_dao.py`: Database operations
    - `services/`: Business logic
-   - `api/`:  Route handling
+   - `routers/`:  Route handling
 
 2. **Async First**:
    - Use `asyncpg` + SQLAlchemy 2.0 async sessions
@@ -221,7 +240,7 @@ According to code generating Chatbots, this code shows:
      ```python
      async def test_create_measurement(async_client):
          response = await async_client.post(
-             "/api/v1/measurements/",
+             "/homelog/v1/measurements/",
              json={"sensor_id": 1, "value": 42.5}
          )
          assert response.status_code == 200
@@ -229,9 +248,8 @@ According to code generating Chatbots, this code shows:
      ```
 
 This structure promotes:
+
 - **Maintainability**: Clear boundaries between components
 - **Scalability**: Ready for distributed systems
 - **Consistency**: Matches your exact database schema
-- **Documentation**: Auto-generated OpenAPI specs
-
-
+- **Documentation**: Auto-generated OpenAPI specs (`/docs` endpoint)
