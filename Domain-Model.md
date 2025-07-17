@@ -17,13 +17,13 @@ classDiagram
         name: string
         description: string
         owner: User
-        value_names: string[*]
+        values: Map[string,string]
         units: string[*]
     }
     class Reading {
         created_at: Timestamp
         created_by: User
-        values: Any[*]
+        values: Map[string,Any]
     }
     class Location {
         name
@@ -33,5 +33,9 @@ classDiagram
 ```
 
 The `id` attribute of model classes is not part of the domain model, hence not shown.
+
+In `DataSource` the `values` is a dict of `measurement_name`: `unit_name` for values measured by the data source.
+
+In `Reading` the `values` is a dict of `measurement_name`: `value`, where `value` is the actual (numeric) value of some measurement.
 
 `Reading.values` may be implemented as a dict (Map), with value names as keys.
