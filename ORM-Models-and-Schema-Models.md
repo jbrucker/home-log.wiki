@@ -4,6 +4,8 @@
 
 You can [Populate a ORM Model from a Schema Model](#populate-a-orm-model-from-a-schema-model) and vice versa.
 
+[Referenced Objects and Reverse Relationships](#referenced-objects-and-reverse-relationships), how to define an attribute for an object referenced by a foreign key, and how to create a corresponding reverse relationship. By default, SqlAlchemy uses *lazy instantiation* but you can require *eager instantiation* either in the schema or as an option in a query.
+
 [Validation](#validation) can be done by Pydantic or SqlAlchemy.
 
 ## ORM Table Models
@@ -168,23 +170,133 @@ for field, value in update_data.items():
 ```
 
 
-## Reverse Relationships in ORM Models
+## Referenced Objects and Reverse Relationships
 
-### `back_populates` or `backref` in Reverse Relationships?
+A `DataSource` model contains a `owner_id` foreign key referencing the primary key of a `User`:
+```python
+class DataSource(Base):
+    """A source of data values, such as a meter or sensor."""
+    __tablename__ = "data_sources"
+    id: Mapped[int] = mapped_column(primary_key=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(MAX_NAME), nullable=False)
+    owner_id: Mapped[int] = mapped_column(
+                                    Integer,
+                                    # Poor Abstraction: "users.id" instead of User.id
+                                    ForeignKey("users.id", ondelete="SET NULL"),
+                                    nullable=True
+                                    )
+```
+You can define an attribute for the object referenced by `owner_id`:
+```python
+class DataSource(Base):
 
-The difference between `back_populates` and `backref` in SQLAlchemy ORM relationships is in **how the bidirectional relationship is declared and controlled**.
+    owner: Mapped[User] = relationship("User")
+```
 
-Both are used to create **two-way navigation** between ORM objects, but they differ in:
+By default, SqlAlchemy uses *lazy instantiation* so that this query:
+```python
+source_id = 1
+source = await session.get(DataSource, source_id)
+```
+does **not instantiate** the `source.owner` reference. `owner` is lazily instantiated when referenced in code:
+```python
+owner_name = source.owner.name  # owner (User) is instantiated
+```
+this can cause an async error ("Missing Greenlet") or session expired error if done outside the scope of the session.
 
-| Feature                  | `back_populates`                                       | `backref`                                    |
-| ------------------------ | ------------------------------------------------------ | -------------------------------------------- |
-| **Explicit declaration** | You must declare relationships on **both sides**       | Declares **both sides in one place**         |
-| **Control**              | Greater control; each side can have its own config     | Less control; both sides share config        |
-| **Clarity**              | More explicit; easier to read in large schemas         | More concise; good for simple relationships  |
-| **Customization**        | Each side can have independent `cascade`, `lazy`, etc. | Must use `backref()` to customize both sides |
+### Eager Instantiation in Query
+
+To request that `owner` be populated in the query for DataSource, use:
+```python
+source = await session.get(DataSource, source_id, 
+                           options=[joinedload(DataSource.owner)])
+```
+`joinedload` uses a JOIN so that both objects are fetched in a single query.
+
+To do the same thing is a `select` statement:
+```python
+stmt = select(DataSource).options(joinedload(DataSource.owner)).where(DataSource.id == source_id)
+result = await session.execute(stmt)
+source = result.scalar_one_or_none()
+```
+
+An alternative to `joinedload` is `selectinload`, which uses 2 queries but may be better for large 1-to-many collections.
+
+### Reverse Relationships
+
+To define a synchronized, 2-way association use one of these options in the `relationship`:
+
+- `backpopulates` - an explicit, 2-sided definition
+- `backref` - 1-side defined both ends of the relationship
+
+Both of these can be used with other options for lazy/eager instantiation, cascading (deletion), 1-to-many, and whether each end should be a list or single value.
+
+### Reverse Relationship using `back_populates`
+
+Explicitly define each end of the association. Each end may have different options.
+
+```python
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ...
+    data_sources: Mapped[list[DataSource]] = relationship(
+                      "DataSource",          # can omit class name if it can be inferred.
+                      backpopulates="user",
+                      cascade="all, delete-orphan",
+                      lazy="select"  # lazily load objects when accessed
+                      )
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(
+                      Integer,
+                      ForeignKey("users.id", ondelete="SET NULL"),
+                      nullable=True
+                      )
+    owner = relationship("User",
+                      back_populates="data_sources",
+                      lazy="joined"   # use JOIN to eagerly fetch related object
+                      )
+```
+
+### Reverse Relationship using `backref`
+   
+One end declares and controls both ends of the relationship.
+
+```python
+from sqlalchemy.orm import backref
+
+class User(Base):
+    __tablename__ = 'users'
+    id = mapped_column(Integer, primary_key=True)
+    data_sources = relationship("DataSource", backref="user")
+```
+
+This automatically creates the `user` attribute on `UserPassword`.
+
+If you want to customize the other side, use `backref(...)` with parameters:
+
+```python
+user_password = relationship(
+    "UserPassword",
+    backref=backref("user", lazy="joined", cascade="all, delete")
+)
+```
+
+How `back_populates` and `backref` differ:
+
+| Feature                  | `back_populates`                              | `backref`                                    |
+| ------------------------ | --------------------------------------------- | -------------------------------------|
+| **Explicit declaration** | Declare relationships on **both sides**       | Declare **both sides in one place**  |
+| **Control**              | Greater control; each side has its own config | Both sides share config              |
+| **Clarity**              | Explicit; easier to read in large schemas     | More concise for simple relationships |
+| **Customization** | Each side can have independent `cascade`, `lazy`, etc. | Must use `backref()` to customize other side |
 
 
-## 🔍 Example
+## User - UserPassword Example
+
 
 ### Using `back_populates` (explicit, two-sided)
 
@@ -192,12 +304,13 @@ Both are used to create **two-way navigation** between ORM objects, but they dif
 class User(Base):
     __tablename__ = 'users'
     id = mapped_column(Integer, primary_key=True)
-    user_password = relationship("UserPassword", back_populates="user")
+    user_password = relationship("UserPassword", back_populates="user",
+                    uselist=False)  # 1-to-1 relationship
 
 class UserPassword(Base):
     __tablename__ = 'user_passwords'
     id = mapped_column(Integer, primary_key=True)
-    user_id = mapped_column(ForeignKey("users.id"))
+    user_id = mapped_column(ForeignKey("users.id", ondelete="cascade"))
     user = relationship("User", back_populates="user_password")
 ```
 
@@ -208,25 +321,7 @@ This requires you to define the relationship on **both sides**, and each side ca
 
 ### Using `backref` (automatic, one-sided)
 
-```python
-from sqlalchemy.orm import backref
 
-class User(Base):
-    __tablename__ = 'users'
-    id = mapped_column(Integer, primary_key=True)
-    user_password = relationship("UserPassword", backref="user")
-```
-
-This automatically creates the `user` attribute on `UserPassword` behind the scenes.
-
-If you want to customize the other side, use `backref(...)` with parameters:
-
-```python
-user_password = relationship(
-    "UserPassword",
-    backref=backref("user", lazy="joined", cascade="all, delete")
-)
-```
 
 ## When to Use
 
