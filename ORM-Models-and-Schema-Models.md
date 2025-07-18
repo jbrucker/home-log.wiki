@@ -166,7 +166,6 @@ for field, value in update_data.items():
     setattr(user, field, value)
 ```
 
-
 ## Referenced Objects and Reverse Relationships
 
 A `DataSource` model contains a `owner_id` foreign key referencing the primary key of a `User`:
@@ -276,40 +275,20 @@ This automatically creates the `user` attribute on `UserPassword`.
 If you want to customize the other side, use `backref(...)` with parameters:
 
 ```python
-user_password = relationship(
-    "UserPassword",
-    backref=backref("user", lazy="joined", cascade="all, delete")
-)
+    data_sources = relationship(
+                      "Datasource",
+                      backref=backref("user", lazy="joined", cascade="all, delete")
+                      )
 ```
 
 How `back_populates` and `backref` differ:
 
-| Feature                  | `back_populates`                              | `backref`                                    |
-| ------------------------ | --------------------------------------------- | -------------------------------------|
-| **Explicit declaration** | Declare relationships on **both sides**       | Declare **both sides in one place**  |
-| **Control**              | Greater control; each side has its own config | Both sides share config              |
-| **Clarity**              | Explicit; easier to read in large schemas     | More concise for simple relationships |
-| **Customization** | Each side can have independent `cascade`, `lazy`, etc. | Must use `backref()` to customize other side |
-
-
-## User - UserPassword Example
-
-
-### Using `back_populates` (explicit, two-sided)
-
-```python
-class User(Base):
-    __tablename__ = 'users'
-    id = mapped_column(Integer, primary_key=True)
-    user_password = relationship("UserPassword", back_populates="user",
-                    uselist=False)  # 1-to-1 relationship
-
-class UserPassword(Base):
-    __tablename__ = 'user_passwords'
-    id = mapped_column(Integer, primary_key=True)
-    user_id = mapped_column(ForeignKey("users.id", ondelete="cascade"))
-    user = relationship("User", back_populates="user_password")
-```
+| Characteristic       | `back_populates`                              | `backref`                            |
+|----------------------|-----------------------------------------------|--------------------------------------|
+| Explicit declaration | Declare relationships on **both sides**       | Declare **both sides in one place**  |
+| Control              | More control; each side has its own config    | Both sides share config              |
+| Clarity              | Explicit; easier to read in large schemas     | More concise for simple relationships |
+| Customization | Each side can have independent `cascade`, `lazy`, etc. | Must use `backref()` to customize other side |
 
 ### Options for `back_populates` and `backref`
 
