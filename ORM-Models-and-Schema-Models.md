@@ -10,7 +10,7 @@ You can [Populate a ORM Model from a Schema Model](#populate-a-orm-model-from-a-
 
 ## ORM Table Models
 
-The **SqlAlchemy 2.0** official style is:
+The **SqlAlchemy 2.0** official style adds **annotated type hints** to database-mapped attributes:
 
 ```python
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -34,7 +34,7 @@ Inferred values can be omitted, such as `Integer` for primary key(in code above)
 You can completely omit `mapped_column` and accepted inferred or default values, as in:
 
 ```python
-     username: Mapped[str]  # inferred column type is `String`
+   username: Mapped[str]  # inferred column type is `String`
 ```
 
 Explanation
@@ -47,7 +47,7 @@ Explanation
 - specify the data type if you need to add detail (`String(50)` or `DateTime(timezone=True)`), disambiguate, or add options:
   `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)`
 
-## Old-Style ORM Models
+### Old-Style ORM Models
 
 Prior to SqlAlchemy 2.0, ORM table models were written as:
 ```python
@@ -58,9 +58,6 @@ class User(Base):
     id = Column(Integer, primary_key=True, nullable=False)
     username = Column(String(50), unique=True, nullable=False)
 ```
-Reasons for the change in SqlAlchemy 2.0:
-- Type hints to enable type checking tools
-- "Clarity" (ha!)
 
 ## Schema Models
 
@@ -112,7 +109,7 @@ def save_user(user_data: schemas.UserCreate):
              email=user_data.email
            )
 ```
-- Requires manual updating if new attributes added to model and schema.
+- Requires manual updating if new attributes are added to model.
 
 
 **3. Factory method in User model or UserCreate schema**
@@ -314,30 +311,34 @@ class UserPassword(Base):
     user = relationship("User", back_populates="user_password")
 ```
 
-This requires you to define the relationship on **both sides**, and each side can have its own configuration 
-(e.g., `lazy`, `cascade`, `uselist`, etc.).
+### Options for `back_populates` and `backref`
 
----
+1. `lazy=` - loading strategy affects how related objects are loaded
+   | Option        | Behavior                                                                          |
+   | ------------- | --------------------------------------------------------------------------------- |
+   | `"select"`    | Default. Loads related objects on access (lazy load).                             |
+   | `"joined"`    | Uses `JOIN` to eagerly load related object in same query.                         |
+   | `"selectin"`  | Loads related object(s) with a separate `SELECT ... IN` query.                    |
+   | `"immediate"` | Loads the related objects as soon as the parent is loaded (rarely used).          |
+   | `"noload"`    | Does not load the relationship at all (returns empty list or `None`).             |
+   | `"raise"`     | Raises an error if the relationship is accessed (used to enforce manual loading). |
 
-### Using `backref` (automatic, one-sided)
+2. `cascade=` - how operations on parent affect the related children
+   | Cascade Rule           | Meaning                                                            |
+   | ---------------------- | ------------------------------------------------------------------ |
+   | `"save-update"`        | Propagate `session.add()` and updates.                             |
+   | `"merge"`              | Merge operations will cascade.                                     |
+   | `"expunge"`            | Removing parent from session removes children too.                 |
+   | `"delete"`             | Deleting parent will also delete the children (if not orphaned).   |
+   | `"delete-orphan"`      | If a child is removed from the collection, it will be deleted.     |
+   | `"all"`                | Includes all except `"delete-orphan"`.                             |
+   | `"all, delete-orphan"` | Typical for one-to-many where orphaned children should be deleted. |
+
+3. `uselist=` controls where relationship returns a list or scalar. Normally `uselist=False` needed only for 1-to-1 relationships. It is inferred on the "many" end of many-to-one relationships.
+   | Setting                  | Behavior                                         |
+   | ------------------------ | ------------------------------------------------ |
+   | `uselist=True` (default) | Returns a list (for one-to-many)                 |
+   | `uselist=False`          | Returns a scalar (for one-to-one or many-to-one) |
 
 
-
-## When to Use
-
-| Use `back_populates` when...                                          |
-| --------------------------------------------------------------------- |
-| You want **fine-grained control** over each side                      |
-| You need to **customize `lazy`, `cascade`, or `uselist`** differently |
-| You want **explicit clarity** in model definitions                    |
-
-| Use `backref` when...                                            |
-| ---------------------------------------------------------------- |
-| You want **concise code** for simple bidirectional relationships |
-| Both sides can share the same configuration                      |
-
-
-- `back_populates` is **explicit, flexible**, and preferred in complex or production-grade code.
-- `backref` is **concise and automatic**, suitable for simpler cases.
-- Should **not use both together** on the same relationship.  Use one or the other.
 
