@@ -18,7 +18,6 @@ classDiagram
         description: string
         owner: User
         metrics: Map[string,string]
-        units: string[*]
     }
     class Reading {
         timestamp: Datetime
