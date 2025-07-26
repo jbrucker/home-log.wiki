@@ -45,7 +45,7 @@ The `timestamp` is the date/time of the reading value, which may not be same as 
 | **Suggested Name**  | **Rationale**                                                               |
 | ------------------- | --------------------------------------------------------------------------- |
 | `value_units`       | Clear, concise. Maps "value name" → "unit".                                 |
-| `units_by_name`     | Emphasizes that units are keyed by value name.                              |
+| `units`             | Emphasizes that the dict contains the unit for each measurement.                              |
 | `measurement_units` | Semantically clear; aligns with concept of "measured values and their units". |
 | `reading_units`     | Suitable if each value is a readout from a device or sensor.                |
 | `value_definitions` | General but semantically appropriate if additional metadata might be added. |
