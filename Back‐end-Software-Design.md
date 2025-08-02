@@ -1,4 +1,6 @@
-## Software Stack
+## Software Stack for Back-end
+
+The "back-end" provides a web service, authentication, and data persistence.
 
 I compared Javascript and Python for the back-end web service and persistence services.
 
