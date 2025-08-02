@@ -27,18 +27,18 @@ Packages have `__init__.py` files that are not shown here.
 sample.env                      # Sample .env, with explanations.
 backend/
 ├── app/
-│   ├── routers/
-│   │   ├── v1/                 # REST handlers for endpoints
-│   │   │   ├── data_sources.py # Service handlers for "device" endpoints, e.g. an electric meter
+│   ├── routers/                # REST handlers for endpoints
+│   │   ├── v1/                 # API versioning (not implemented yet)                 
+│   │   │   ├── data_sources.py # API handlers for "data source" endpoints, e.g. an electric meter
 |   │   │   ├── locations.py
 │   │   │   ├── readings.py
 │   │   │   ├── users.py
 │   │   │   └── auth.py
 │   ├── core/
-│   │   ├── config.py           # App settings. Access to env variables and other app settings.
+│   │   ├── config.py           # App settings. Provides access to env variables and other app settings.
 │   │   ├── database.py         # Database connection and session management
 │   │   └── security.py         # Auth utilities
-│   ├── data_access/            # Data access operations. Other names: data, persistence, storage
+│   ├── data_access/            # Data access operations. Other possible names: persistence, storage
 │   │   ├── base_dao.py         # Common code for DAO methods
 │   │   ├── data_source_dao.py 
 │   │   ├── ...
@@ -48,7 +48,7 @@ backend/
 │   │   ├── data_source.py 
 │   │   ├── ...
 │   │   └── user.py
-│   ├── schemas/                # Schema for models, including validation and serialization using Pydantic
+│   ├── schemas/                # Pydantic Schema for models, for validation and serialization
 |   |   |                       # Like models, initially these are in a single file schemas.py
 │   │   ├── data_source.py      # Too much name confusion.
 │   │   └── user.py
@@ -64,9 +64,10 @@ backend/
 │   ├── fixtures.py             # Test fixtures, available in tests using dependency injection
 │   └── test_*.py               # Unit tests
 ├── migrations/                 # Alembic migrations
-├── requirements.txt
-├── README.md                   # README for the backend component
-└── setup.cfg                   # Old-style "conf" file, used for pytest configuration, at least.
+├── requirements.txt            # Required Python packages for run-time
+├── requirements-dev.txt        # Includes `requirements.txt` plus packages for testing and dev.
+├── README.md                   # README for the backend service
+└── setup.cfg                   # Old-style "conf" file for flake8 configuration & possibly more (pytest).
 ```
 
 ### Key Files Explained
