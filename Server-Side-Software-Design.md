@@ -1,4 +1,4 @@
-## Software Stack for Back-end
+## Software Stack for Back-End
 
 The "back-end" provides a web service, authentication, and data persistence.
 
