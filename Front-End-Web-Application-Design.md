@@ -18,24 +18,37 @@ In addition to Vue.js, consider:
 ## Front-end Layout
 
 ```
-src/
-├── assets/
-├── components/
-│   ├── AuthForm.vue
-│   ├── DataSourceList.vue
-│   ├── ReadingList.vue
-│   └── ReadingForm.vue
-├── pages/
-│   ├── LoginPage.vue
-│   ├── HomePage.vue
-│   └── SourceDetailPage.vue
-├── store/
-│   ├── auth.js
-│   └── sources.js
-├── router/
-│   └── index.js
-├── App.vue
-└── main.js
+frontend/
+├── .gitignore
+├── index.html                # Main landing page and Vue mount point (`<div id="app"></div>`)
+├── package.json              # Required Javascript packages
+├── README.md                 # README for front-end web app
+├── vite.config.ts            # Configuration for Vite build tool, of course
+├── jsconfig.json             # Optional IDE support, such as aliases
+├── postcss.config.ts         # If using PostCSS/Tailwind (optional)
+└── tailwind.config.ts        # If using Tailwind CSS (optional)
+├── public/                   # Static assets (optional)
+├── src/                      # Application source code
+    ├── assets/
+    ├── components/
+    │   ├── AuthForm.vue
+    │   ├── DataSourceList.vue
+    │   ├── ReadingList.vue
+    │   └── ReadingForm.vue
+    ├── pages/
+    │   ├── LoginPage.vue
+    │   ├── HomePage.vue or DashboardPage.vue
+    │   ├── ReadingsPage.vue
+    │   └── SourceDetailPage.vue
+    ├── store/
+    │   ├── auth.ts
+    │   └── sources.ts
+    ├── router/
+    │   └── index.ts
+│   ├── services/
+│   │   └── api.ts
+    ├── App.vue
+    └── main.ts
 ```
 
 
@@ -129,17 +142,62 @@ The top contenders are:
 
 ## Next Step
 
-* For **Vue 3**, consider using:
+For **Vue 3**, consider using:
 
-  * `Vite` for fast builds and hot reload
-  * `Pinia` for state management
-  * `Vue Router` and `axios` for API interaction
-  * `Quasar` or `UniApp` if targeting mobile/MiniApp
+- `Vite` for fast builds and hot reload
+- `Pinia` for state management
+- `Vue Router` for clean, url-based navigation. This enables browser back/forward nav and bookmarkable URLs.
+   Enables decoupling of views from layout.    
+   For an app with `/login`, `/dashboard`, and `/readings/` urls, use:
+   ```javascript
+   routes: [
+     { path: '/login', component: LoginPage },
+     { path: '/dashboard', component: DashboardPage },
+     { path: '/readings/:sourceId', component: ReadingsPage },
+   ]
+   ```
+   You can also define "route guards" and hooks to require authentication to visit a page.
+- `axios` for API interaction
+- `Quasar` or `UniApp` if targeting mobile/MiniApp
 
-* For **React**, use:
+### Vue devDependencies
 
-  * `Next.js` for SSR support and routing
-  * `TanStack Query` for data fetching
-  * `Zustand` or `Redux Toolkit` for state management
+A minimal set of devDependencies (in package.json) is:
+```json
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "vue-tsc": "^1.8.20"
+  }
+```
 
+A more complete set, including linting (eslint)
+
+```json
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "@vitejs/plugin-vue": "^5.0.4",
+    "@vue/eslint-config-typescript": "^11.0.3",
+    "@vue/eslint-config-prettier": "^8.0.0",
+    "@vue/tsconfig": "^0.4.0",
+    "eslint": "^8.56.0",
+    "eslint-plugin-vue": "^9.21.0",
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.9",
+    "vue-tsc": "^1.8.20"
+  }
+```
+
+| Package                             | Description                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **`@vitejs/plugin-vue`**            | Vite plugin that allows `.vue` single-file components (SFCs) to be compiled and hot-reloaded. Required for Vue + Vite integration.    |
+| **`@vue/eslint-config-typescript`** | ESLint configuration preset for Vue 3 + TypeScript. Ensures consistent linting rules tailored for Vue’s Composition API and TS.       |
+| **`@vue/eslint-config-prettier`**   | Disables conflicting ESLint rules that clash with Prettier, allowing both tools to coexist cleanly.                                   |
+| **`@vue/tsconfig`**                 | Shared `tsconfig` settings optimized for Vue projects. Helps align TypeScript compiler options across Vue tooling.                    |
+| **`eslint`**                        | Linter for JavaScript and TypeScript. Detects and warns about potential errors or deviations from style rules.                        |
+| **`eslint-plugin-vue`**             | ESLint plugin providing Vue-specific linting rules for `.vue` files. Helps enforce best practices in Vue templates and scripts.       |
+| **`prettier`**                      | Opinionated code formatter. Automatically enforces consistent formatting (e.g., spacing, semicolons, line width) across the codebase. |
+| **`typescript`**                    | Adds static typing support and compiles `.ts` and `.vue` files using the TypeScript language service.                                 |
+| **`vite`**                          | Frontend build tool and development server. Provides fast startup and HMR for Vue 3 apps.                                      |
+| **`vue-tsc`**                       | TypeScript type checker specifically for `.vue` single-file components. Complements `tsc` and catches type errors in SFCs.            |
 
