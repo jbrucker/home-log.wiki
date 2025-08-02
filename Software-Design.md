@@ -3,9 +3,9 @@
 I compared Javascript and Python for the back-end web service and persistence services.
 
 - Javascript requires many more packages and has longer learning curve
-- Javascript also seems to pose more security risks, in part due to large number of packages used
+- Javascript also seems to pose more security risks, in part due to larger number of packages required
 
-So, I chose Python for the backend.
+So, I chose Python for the back-end.
 
 I compared several Python frameworks. Top contenders were Django RestFramework (DRF), Flask, and FastAPI.
 
@@ -15,9 +15,9 @@ I selected FastAPI for:
 - flexibility
 - excellent documentation. Django and Flask also have excellent documentation, but DRF documentation seems incomplete.
 
-The drawback of FastAPI is more code for persistence (ORM), authentication, and REST route handers. Django provides all of this with minimal code.
+The drawback of FastAPI is more code for persistence (ORM), authentication, and REST route handers. Django provides all of these with minimal code.
 
-### Project Structure for Backend Service
+### Project Structure for Back-end Service
 
 Using FastAPI, SqlAlchemy for ORM, and Pydantic.
 
