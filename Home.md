@@ -7,7 +7,8 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Requirements]]
 - [[Architecture]]
 - [[Domain Model]]
-- [[Software Design]]
+- [[Back-end Software Design]]
+- [[Front-end Web Application Design]]
 - [[Deployment]]
 
 ## Development
