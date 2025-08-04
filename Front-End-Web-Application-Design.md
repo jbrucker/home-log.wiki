@@ -73,7 +73,7 @@ The top contenders are:
 | **React (Next.js)** | UI Library + Meta-framework | JS/TS    | React Native / Expo / LINE Front-end Framework       | Moderate–High  | Vast, excellent tools  | Very High       |
 | **SvelteKit**       | Reactive framework          | JS/TS    | Svelte Native / Capacitor / LINE Front-end Framework | Low–Moderate   | Smaller, modern        | Moderate        |
 | **SolidJS**         | Reactive framework          | JS/TS    | Capacitor / UniApp                                   | High           | Niche but performant   | Moderate        |
-| **Angular**         | Full framework              | TS       | Capacitor / Ionic                                    | High           | Comprehensive          | High            |
+| **Angular**         | Full MVC framework          | TS       | Capacitor / Ionic                                    | High           | Comprehensive          | High            |
 
 
 ### ✅ Vue 3 + Vite
