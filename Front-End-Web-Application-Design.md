@@ -76,8 +76,6 @@ The top contenders are:
 | **Angular**         | Full framework              | TS       | Capacitor / Ionic                                    | High           | Comprehensive          | High            |
 
 
-## Detailed Comparison
-
 ### ✅ Vue 3 + Vite
 
 * **Strengths**: Elegant syntax, fast startup, Vue Composition API is flexible for complex apps. Vite provides modern build speed.
@@ -93,7 +91,6 @@ The top contenders are:
 * **Strengths**: Dominant ecosystem, great for SSR and SEO. Extremely flexible.
 * **Tooling**: Rich ecosystem (React Query, Zustand, etc.), strong support for testing and CI/CD.
 * **Cross-platform**:
-
   * [React Native](https://reactnative.dev/) for mobile apps.
   * [LINE Front-end Framework (LIFF)](https://developers.line.biz/en/docs/liff/overview/) integrates well via React.
 * **Community**: Largest and most active.
@@ -117,6 +114,7 @@ The top contenders are:
 ### ⚠️ Angular
 
 * **Strengths**: Enterprise-scale apps. Everything is built-in: routing, state, forms, etc.
+* **Weakness**: Complexity and size.
 * **Tooling**: Very mature, especially for large apps.
 * **Cross-platform**: Integrates with Ionic for mobile.
 * **Best For**: Large, structured teams needing end-to-end solutions.
@@ -125,24 +123,23 @@ The top contenders are:
 
 ## Recommendation
 
-**Primary Recommendation: `Vue 3 + Vite` with Quasar or UniApp**
+**First Choice: `Vue 3 + Vite` with Quasar or UniApp**
 
-* Best balance of simplicity, performance, and future portability (including to LINE MiniApp and mobile).
+* Balance of simplicity, performance, and future portability (including to LINE MiniApp and mobile).
 * Vue's syntax and reactivity model make it easy to manage a time-series data dashboard (like Homelog).
 * Quasar/UniApp allow a unified codebase for web, mobile, and LINE MiniApps.
-* Ideal for solo developers or small teams.
+* Good for solo developers or small teams.
 
-**Alternative: `React + Next.js` if:**
+**Second Choice: `React + Next.js`**
 
-* You or your team already have React/React Native experience.
-* You plan to heavily integrate into React-based ecosystems (e.g., Expo, NextAuth).
-* You want the largest ecosystem and most flexibility at the cost of more complexity.
+* Extensive developer ecosystem.
+* Proven ability to construct cross-platform mobile apps and Line MiniApps.
+* Potential to integrate into React-based ecosystems (e.g., Expo, NextAuth).
+* Seems more complex than Vue and Vue-based solution.
 
 ---
 
-## Next Step
-
-For **Vue 3**, consider using:
+## Recommended Tools and Libraries for Vue 3
 
 - `Vite` for fast builds and hot reload
 - `Pinia` for state management
@@ -157,10 +154,10 @@ For **Vue 3**, consider using:
    ]
    ```
    You can also define "route guards" and hooks to require authentication to visit a page.
-- `axios` for API interaction
-- `Quasar` or `UniApp` if targeting mobile/MiniApp
+- `axios` for API interaction.
+- `Quasar` or `UniApp` for mobile app or Line MiniApp
 
-### Vue devDependencies
+### Vue Dependencies
 
 A minimal set of devDependencies (in package.json) is:
 ```json
