@@ -75,6 +75,49 @@ async def create_user(user_data: schemas.UserCreate,
     return result
 ```
 
+## Path Handling and Trailing / in Paths
+
+In a router definition, routes are typically written like this:
+```python
+router = APIRouter(tags=["Data Source"])
+
+@router.get("/sources", status_code=status.HTTP_200_OK)
+async def get_data_sources(...)
+```
+This handles `GET /sources`.  If a client send `GET /sources/`, FastAPI returns 307 Temporary Redirect with a Location header that removes the trailing "/".
+
+Conversely, if you write a router like this:
+```python
+router = APIRouter(prefix="/sources/{source_id}/readings", tags=["Readings"])
+
+@router.get("/", , status_code=status.HTTP_200_OK)
+async def get_readings(...)
+```
+this matches the path `GET /sources/1/readings/` **with trailing /**.
+If a client sends `GET /sources/1/readings` then, again, FastAPI returns 307 with a Location header that includes the trailing slash.
+
+### The Problem with Path Matching and Trailing /
+
+Many of the routes require an `Authorization` header. The front-end web app includes in the request. But when a web browser handles a 307 Redirect, it typically **omits** the `Authorization` header in the second request (even if it was in the original request). So you get a 401 Unauthorized response.
+
+### The Solution to Trailing / and Redirects
+
+I applied three elements to the solution.
+
+1. Always write FastAPI router paths **without** trailing /, unless the entire path is "/".
+2. Add option to suppress redirects:
+   ```
+   app = FastAPI(redirect_slashes=False, ...)
+   ```
+3. Add Middleware to remove trailing slash as needed.  In `app/main.py` use:
+   ```python
+   @app.middleware("http")
+   async def strip_trailing_slash(request: Request, call_next):
+       """Remove trailing / from URLs for consistency."""
+       if request.url.path.endswith("/") and request.url.path != "/":
+           request.scope["path"] = request.url.path.rstrip("/")
+       return await call_next(request)
+   ```
 
 ## Use of Type Hints and `response_model` in Route Handler Functions
 
