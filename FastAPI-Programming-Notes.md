@@ -86,19 +86,19 @@ async def get_data_sources(...)
 ```
 This handles `GET /sources`.  If a client send `GET /sources/`, FastAPI returns 307 Temporary Redirect with a Location header that removes the trailing "/".
 
-Conversely, if you write a router like this:
+Conversely, if you write a route like this:
 ```python
 router = APIRouter(prefix="/sources/{source_id}/readings", tags=["Readings"])
 
 @router.get("/", , status_code=status.HTTP_200_OK)
 async def get_readings(...)
 ```
-this matches the path `GET /sources/1/readings/` **with trailing /**.
+this matches the path `GET /sources/1/readings/` **with trailing /** (the `get("/") is appended to the path prefix).
 If a client sends `GET /sources/1/readings` then, again, FastAPI returns 307 with a Location header that includes the trailing slash.
 
 ### The Problem with Path Matching and Trailing /
 
-Many of the routes require an `Authorization` header. The front-end web app includes in the request. But when a web browser handles a 307 Redirect, it typically **omits** the `Authorization` header in the second request (even if it was in the original request). So you get a 401 Unauthorized response.
+Many of the routes require an `Authorization` header. The front-end web app includes in the request. But when a web browser handles a 307 Redirect, it typically **omits** the `Authorization` header in the second request, even if it was in the original request. So you get a 401 Unauthorized response.
 
 ### The Solution to Trailing / and Redirects
 
