@@ -19,6 +19,21 @@ I selected FastAPI for:
 
 The drawback of FastAPI is more code for persistence (ORM), authentication, and REST route handers. Django provides all of these with minimal code.
 
+### Web Service URLs
+
+The FastAPI router code (in `backend/app/routers`) and online documentation (<http://localhost:8000/docs/>) are the authoritative source for routes.  As of August 2025:
+
+| Route                       | Meaning                     |
+|-----------------------------|-----------------------------|
+| `/api/sources`              | Get data sources owned by current user, create a new data source |
+| `/api/sources/{id}`         | Get, update, or delete a datasource |
+| `/api/sources/{id}/readings`| Routes for data source readings, including create, get, update, delete |
+| `/api/users`                | Get users, add a new user. |
+| `/api/auth`                 | Authentication related.    |
+| `/api/auth/login`           | Authenticate using data in JSON payload. |
+| `/api/auth/password`        | Change password. *Move this to `/api/users/{id}/password`? |
+| `/api/auth/validate`        | Validate an access token. |
+
 ### Project Structure for Back-end Service
 
 Using FastAPI, SqlAlchemy for ORM, and Pydantic.
