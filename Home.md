@@ -19,6 +19,7 @@ A secondary purpose of this project is to explore different database and deploym
 - [[Database Schema]]
 - [[Data Access Objects or Data Access Operations?]]
 - [[Data Access Operations]]
+- [[Monitoring]]
 - [[FastAPI Programming Notes]]
 - [[JWT Access Token]]
 
