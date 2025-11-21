@@ -12,7 +12,7 @@ For the first three items, the initial implementation will use Prometheus for me
 
 ### Method 1: Use `prometheus-fastapi-instrumentator`
 
-This method is recommended by Deepseek :-) as it provides "*comprehensive metrics out of the box with minimal configuration".
+This method is recommended by Deepseek :-) as it provides "*comprehensive metrics out of the box with minimal configuration*".
 
 1. Use pip to install the `prometheus-fastapi-instrumentator` package.
 
