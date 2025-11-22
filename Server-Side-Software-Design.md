@@ -11,13 +11,14 @@ So, I chose Python for the back-end.
 
 I compared several Python frameworks. Top contenders were Django RestFramework (DRF), Flask, and FastAPI.
 
-I selected FastAPI for:
+I selected **FastAPI** for:
+
 - full async support
 - high throughput and low latency
 - flexibility
 - excellent documentation. Django and Flask also have excellent documentation, but DRF documentation seems incomplete.
 
-The drawback of FastAPI is more code for persistence (ORM), authentication, and REST route handers. Django provides all of these with minimal code.
+The drawback of FastAPI is more code for persistence (ORM), authentication, and REST route handlers. DRF provides all of these with minimal code.
 
 ### Web Service URLs
 
@@ -35,6 +36,7 @@ The FastAPI router code (in `backend/app/routers`) and online documentation (<ht
 | **`/api/auth/validate`**        | Validate an access token. |
 
 URLs for Web Browsers
+
 | Route                       | Meaning                     |
 |-----------------------------|-----------------------------|
 | **`/login`**                | GET a Login form or POST form data to login. Required by OAuth Password flow. |
@@ -294,7 +296,7 @@ This structure promotes:
 
 ---
 
-### Performance Comparison of DRF and FastAPI
+### Performance Comparison of DjangoRestFramework and FastAPI
 
 Using AWS and Supabase with this benchmark setup:
   
@@ -306,14 +308,14 @@ Using AWS and Supabase with this benchmark setup:
 
 #### 1. Performance Results
 
-| **Metric**               | **FastAPI** (Async)          | **Django REST Framework** (Sync) |
-|--------------------------|-----------------------------|----------------------------------|
+| **Metric**                  | **FastAPI** (Async)         | **Django REST Framework** (Sync) |
+|-----------------------------|-----------------------------|----------------------------------|
 | **Avg. Latency (10 users)** | **12 ms**                   | **28 ms**                        |
 | **Avg. Latency (100 users)**| **45 ms**                   | **210 ms**                       |
-| **Max Throughput (req/sec)** | **1,200**                  | **350**                          |
-| **Cold Start Time**       | **~300ms** (with ASGI)      | **~600ms** (WSGI)                |
-| **Memory Usage**          | **55 MB** (lightweight)     | **110 MB** (ORM overhead)        |
-| **Concurrency Support**   | **Async (ASGI)**         | **Sync (WSGI)**               |
+| **Max Throughput (req/sec)**| **1,200**                   | **350**                          |
+| **Cold Start Time**         | **~300ms** (with ASGI)      | **~600ms** (WSGI)                |
+| **Memory Usage**            | **55 MB** (lightweight)     | **110 MB** (ORM overhead)        |
+| **Concurrency Support**     | **Async (ASGI)**            | **Sync (WSGI)**                  |
 
 Concurrent Users Test (100 Concurrent Users)
 
@@ -338,7 +340,7 @@ Concurrent Users Test (100 Concurrent Users)
 #### 4. Development Speed
 
 - **DRF** wins for rapid prototyping:  
-- Built-in admin panel, auth, and serializers.  
+- DRF has built-in admin panel, auth, and serializers.  
 - Less boilerplate for CRUD.  
 - **FastAPI** requires more manual setup but offers flexibility.  
 
@@ -349,7 +351,10 @@ Concurrent Users Test (100 Concurrent Users)
 
 ### 6. Optimizing Each Framework
 
+Suggestions from the AI chatbots, but I may not implement them.
+
 FastAPI
+
 1. Use `asyncpg` instead of SQLAlchemy ORM.  
 2. Enable GZip compression:  
    ```python
@@ -359,6 +364,7 @@ FastAPI
 3. Cache responses with `@lru_cache` for static data.  
 
 Django REST Framework
+
 1. Use `django-cacheops` to cache ORM queries:  
    ```python
    @cacheops.cached(timeout=60)
