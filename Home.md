@@ -21,6 +21,7 @@ A secondary purpose of this project is to explore different database and deploym
 - [[FastAPI Programming Notes]]
 - [[JWT Access Token]]
 - [[Monitoring]]
+- [[Logging]]
 
 ## Deployment
 
