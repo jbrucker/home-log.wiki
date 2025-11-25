@@ -12,7 +12,7 @@ For the first three items, the initial implementation will use Prometheus for me
 | Component  | Monitor                                                                | URL
 |:-----------|:-----------------------------------------------------------------------|:------------------------------|
 |FastAPI WS  | `prometheus-fastapi-instrumentor` + custom code in `main.py`           | http://localhost:8080/metrics |
-| Nginx      | `/stub_status`, accessible only inside Docker network                  | http://nginx:8080/stub_status |
+| Nginx      | `/nginx_status` location, accessible only inside Docker network        | http://nginx:8080/nginx_status |
 | Nginx Exportor | `nginx-exporter` running in a separate container exposed port 9113 | http://localhost:9113/metrics |
 | Prometheus Server & UI | Collects ("scrapes") metrics                               | http://localhost:9090         |
 | Grafana UI | http://localhost:3000
@@ -28,20 +28,24 @@ project/
 │   ├── Dockerfile        FastAPI web service + Uvicorn
 │   └── main.py           Configure and expose metrics for Prometheus
 ├── nginx/                Nginx proxies the backend web service
-│   └── nginx.conf        Exposes metrics at path `/stub_status`
+│   └── nginx.conf        Exposes metrics at path `/nginx_status`
 └── monitor/
     └── prometheus.yml
 ```
 
+### Grafana Dashboards for Visualizing Data
 
-</body></html>| Component                | URL                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| FastAPI app              | [http://localhost:8080/](http://localhost:8080)                                         |
-| FastAPI metrics          | [http://localhost:8080/metrics](http://localhost:8080/metrics) (if exposed by the app) |
-| Nginx stub_status        | only inside network: `curl nginx:8080/stub_status`                                     |
-| Nginx Prometheus metrics | [http://localhost:9113/metrics](http://localhost:9113/metrics)                         |
-| Prometheus UI            | [http://localhost:9090/](http://localhost:9090)                                         |
-| Grafana UI               | [http://localhost:3000/](http://localhost:3000)                                         |
+Defining a Grafana dashboard from scratch is time-consuming. You can import dashboards *by ID* from Grafanalabs
+and connect them to your own data source.
+
+Discover, explore, and download dashboards: <https://grafana.com/grafana/dashboards/>
+
+Nginx Dashboards for `nginx-prometheus-exporter` are fairly standard:
+| Dashboard ID  | Description         |
+|---------------|:--------------------|
+| 12708         | Official Nginx exporter dashboard, designed for the exporter, 2020-07-26 |
+| 12452         | Another dashboard designed explicitly for nginx-prometheus-exporter, 2022-11-21 |
+
 
 ## Instrument FastAPI Back-end
 
