@@ -7,6 +7,41 @@ We want to remotely monitor the health, activity, and related metrics of
 
 For the first three items, the initial implementation will use Prometheus for metrics and Grafana for visual display of the data.
 
+## Monitoring Components and URLs
+
+| Component  | Monitor                                                                | URL
+|:-----------|:-----------------------------------------------------------------------|:------------------------------|
+|FastAPI WS  | `prometheus-fastapi-instrumentor` + custom code in `main.py`           | http://localhost:8080/metrics |
+| Nginx      | `/stub_status`, accessible only inside Docker network                  | http://nginx:8080/stub_status |
+| Nginx Exportor | `nginx-exporter` running in a separate container exposed port 9113 | http://localhost:9113/metrics |
+| Prometheus Server & UI | Collects ("scrapes") metrics                               | http://localhost:9090         |
+| Grafana UI | http://localhost:3000
+
+Note that Docker resolves container names like `nginx` to IP addresses.
+Use `docker network ls` to discover network names, `docker network inspect homelog_default` to discover container IP addresses.
+
+As of this writing, the relevant files and directories are:
+```
+project/
+├── docker-compose.yml    Configure containers, exposed ports, and volumes
+├── backend/
+│   ├── Dockerfile        FastAPI web service + Uvicorn
+│   └── main.py           Configure and expose metrics for Prometheus
+├── nginx/                Nginx proxies the backend web service
+│   └── nginx.conf        Exposes metrics at path `/stub_status`
+└── monitor/
+    └── prometheus.yml
+```
+
+
+</body></html>| Component                | URL                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| FastAPI app              | [http://localhost:8080/](http://localhost:8080)                                         |
+| FastAPI metrics          | [http://localhost:8080/metrics](http://localhost:8080/metrics) (if exposed by the app) |
+| Nginx stub_status        | only inside network: `curl nginx:8080/stub_status`                                     |
+| Nginx Prometheus metrics | [http://localhost:9113/metrics](http://localhost:9113/metrics)                         |
+| Prometheus UI            | [http://localhost:9090/](http://localhost:9090)                                         |
+| Grafana UI               | [http://localhost:3000/](http://localhost:3000)                                         |
 
 ## Instrument FastAPI Back-end
 
@@ -24,12 +59,9 @@ This method is recommended by Deepseek :-) as it provides "*comprehensive metric
    app = FastAPI()
 
    # Instrument the application
-   instrumentator = Instrumentator().instrument(app)
-
-   @app.on_event("startup")
-   async def startup():
-       instrumentator.expose(app)
-
+   instrumentator = Instrumentator( <options> )
+   instrucmentor.instrument(app)
+   instrumentator.expose(app)
 ```
 
 3. (Optional) Advanced configuration.
@@ -81,15 +113,7 @@ This method is recommended by Deepseek :-) as it provides "*comprehensive metric
 
    # Instrument the app
    instrumentator.instrument(app)
-
-   @app.on_event("startup")
-   async def startup():
-       instrumentator.expose(app)
-
-
-   @app.get("/health")
-   async def health_check():
-       return {"status": "healthy"}
+   instrumentator.expose(app)
 ```
 
 ### Method 2: Use `prometheus-client` Directly
@@ -156,14 +180,6 @@ async def metrics():
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST
     )
-
-@app.get("/")
-async def read_root():
-    return {"Hello": "World"}
-
-@app.get("/items/{item_id}")
-async def read_item(item_id: int):
-    return {"item_id": item_id}
 ```
 
 ### Method 3: Complete Custom Implementation
@@ -259,24 +275,6 @@ async def metrics():
         content=generate_latest(registry),
         media_type=CONTENT_TYPE_LATEST
     )
-
-@app.get("/")
-async def read_root():
-    ACTIVE_USERS.inc()
-    return {"Hello": "World"}
-
-@app.post("/items/")
-async def create_item(item: dict):
-    ITEMS_CREATED.inc()
-    return {"item": item, "created": True}
-
-@app.get("/items/{item_id}")
-async def read_item(item_id: int):
-    return {"item_id": item_id}
-
-@app.get("/health")
-async def health_check():
-    return {"status": "healthy"}
 ```
 
 ## Docker Configuration
@@ -318,7 +316,7 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitor/prometheus.yml:/etc/prometheus/prometheus.yml
 ```
 
 ### Prometheus Configuration
@@ -338,18 +336,18 @@ scrape_configs:
 
 ## Running and Testing
 
-### Start the application:
+### Start the application
 ```bash
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-### Test the metrics endpoint:
+### Test the metrics endpoint
 
 ```bash
 curl http://localhost:8000/metrics
 ```
 
-### Generate some traffic:
+### Generate some traffic
 
 ```bash
 # Make some requests to generate metrics
