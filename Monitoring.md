@@ -13,12 +13,12 @@ For the first three items, the initial implementation will use Prometheus for me
 |:-----------|:-----------------------------------------------------------------------|:------------------------------|
 |FastAPI WS  | `prometheus-fastapi-instrumentor` + custom code in `main.py`           | http://localhost:8080/metrics |
 | Nginx      | `/nginx_status` location, accessible only inside Docker network        | http://nginx:8080/nginx_status |
-| Nginx Exportor | `nginx-exporter` running in a separate container exposed port 9113 | http://localhost:9113/metrics |
-| Prometheus Server & UI | Collects ("scrapes") metrics                               | http://localhost:9090         |
-| Grafana UI | http://localhost:3000
+| Nginx Exporter | `nginx-exporter` running in a separate container exposed port 9113 | http://localhost:9113/metrics |
+| Prometheus Server | Collects ("scrapes") metrics. Paths: `/metrics`, `/targets`, `/query` | http://localhost:9090  |
+| Grafana UI | Grafana visualizer for Prometheus.                                      | http://localhost:4000 |
 
-Note that Docker resolves container names like `nginx` to IP addresses.
-Use `docker network ls` to discover network names, `docker network inspect homelog_default` to discover container IP addresses.
+Note that Docker uses an internal DNS to  resolve container names like `nginx` to IP addresses.
+Use `docker network ls` to discover network names, `docker network inspect homelog_default` to discover container IP addresses.  This is needed in Nginx config file to limit IP addresses that can access Nginx statistics.
 
 As of this writing, the relevant files and directories are:
 ```
