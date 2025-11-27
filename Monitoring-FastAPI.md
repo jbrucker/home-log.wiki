@@ -1,5 +1,7 @@
-This page describes how we use Prometheus to expose metrics from the FastAPI web service code.
+This page describes how we expose metrics from the FastAPI web service code in the Prometheus format.
 This is used for monitoring the application performance and state using Prometheus and Grafana.
+
+It will create an endpoint path `/metrics` that returns the current value of all metrics defined in the code.
 
 ## Instrument FastAPI Back-end
 
