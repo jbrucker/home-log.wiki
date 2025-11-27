@@ -42,7 +42,7 @@ project/
 
 Prometheus collects metrics data from various sources. These pages describe how to expose metrics from different sources:
 
-- [[Monitoring the FastAPI Back-end]]
+- [[Monitoring FastAPI]]
 - [[Monitoring Nginx]]
 - TODO Monitor Postgres Database
 
