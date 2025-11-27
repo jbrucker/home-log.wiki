@@ -76,9 +76,11 @@ This method is recommended by Deepseek :-) as it provides "*comprehensive metric
 
 ### Method 2: Use `prometheus-client` Directly
 
-Step 1: Install the client. Use pip to install `prometheus-client` package.
+I added some additional metrics to the standard ones collected by prometheus-fastapi-instrumentor.
 
-Step 2: Create custom metrics
+This requires the `prometheus-client` package (also required by `prometheus-fastapi-instrumentor`).
+
+Create custom metrics (in `main.py`).
 
 ```python
 from fastapi import FastAPI, Request, Response
@@ -282,7 +284,7 @@ services:
       - ./monitor/prometheus.yml:/etc/prometheus/prometheus.yml
 ```
 
-### Prometheus Configuration
+## Prometheus Configuration to Gather Back-end Metrics
 
 ```yaml
 # prometheus.yml
