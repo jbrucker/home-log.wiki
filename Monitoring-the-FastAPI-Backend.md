@@ -20,7 +20,7 @@ This method is recommended by Deepseek :-) as it provides "*comprehensive metric
    instrumentator = Instrumentator( <options> )
    instrucmentor.instrument(app)
    instrumentator.expose(app)
-```
+   ```
 
 3. (Optional) Advanced configuration.
    ```python
@@ -72,7 +72,7 @@ This method is recommended by Deepseek :-) as it provides "*comprehensive metric
    # Instrument the app
    instrumentator.instrument(app)
    instrumentator.expose(app)
-```
+   ```
 
 ### Method 2: Use `prometheus-client` Directly
 
