@@ -296,9 +296,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 EXPOSE 8000
-EXPOSE 8001  # For metrics endpoint if on different port
+EXPOSE 8001  # If metrics endpoint is on different port
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Remove "--reload" for production use
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", 
+     "--workers", "4", "--reload"]
 ```
 
 **Docker Compose** Configuration File
@@ -341,29 +343,42 @@ scrape_configs:
 ## Running and Testing
 
 ### Start the application
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
+1. Run app natively
+   ```bash
+   uvicorn main:app --host 0.0.0.0 --port 8000
+   ```
+
+2. Run app and Prometheus in docker.
+   ```bash
+   docker compose up -d backend prometheus
+   ```
 
 ### Test the metrics endpoint
 
-```bash
-curl http://localhost:8000/metrics
-```
+Use a web browser or curl:
 
+1. FastAPI monitoring endpoint.  <http://localhost:8000/metrics>
+
+2. Prometheus metrics. <http://localhost:9090/metrics>    
+   Prometheus targets.  <http://localhost:9090/targets>     
+   Run a query in browser:  <http://localhost:9090/query> 
+   
 ### Generate some traffic
 
+Use OpenAPI at <http://localhost:8000/docs/> 
+
+or
 ```bash
 # Make some requests to generate metrics
 curl http://localhost:8000/
-curl http://localhost:8000/items/1
-curl http://localhost:8000/health
+# Get data sources
+curl http://localhost:8000/sources/
+# Get readings for data source #1
+curl http://localhost:8000/readings/1/
 ```
 
-## Key Metrics Exported
+## Key Metrics
 
-With this setup, you'll get metrics like:
 - `http_requests_total` - Request counts by method, endpoint, status
 - `http_request_duration_seconds` - Request latency distribution
 - `http_requests_in_progress` - Current in-progress requests
-- Custom business metrics
