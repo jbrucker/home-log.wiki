@@ -91,9 +91,9 @@ Among the metrics returned are these HTTP metrics:
 
 ### Method 2: Use `prometheus-client` Directly
 
-I added some additional metrics to the standard ones collected by prometheus-fastapi-instrumentor.
-
-This requires the `prometheus-client` package (also required by `prometheus-fastapi-instrumentor`).
+These are *examples* of defining metrics, which requires the `prometheus-client` package 
+(also required by `prometheus-fastapi-instrumentor`).  However, these examples **duplicate**
+metrics from the `prometheus-fastapi-instrumentor` package and hence should not be used.
 
 Create custom metrics (in `main.py`).
 
