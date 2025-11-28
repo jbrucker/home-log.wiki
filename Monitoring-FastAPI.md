@@ -9,6 +9,19 @@ It will create an endpoint path `/metrics` that returns the current value of all
 
 This method is recommended by Deepseek :-) as it provides "*comprehensive metrics out of the box with minimal configuration*".
 
+Among the metrics returned are these HTTP metrics:
+
+| Metric         | Meaning           | Labels                            |
+|:---------------|:------------------|-----------------------------------|
+| `http_requests_total` | Cumulative request count | method, path, status\_code
+| `http_request_duration_seconds` | Histogram (buckets) of request processing times | method, path, status\_code
+| `http_request_size_bytes` | Histogram of content-lengths | method, path, status\_code
+| `http_response_size_bytes` | Histogram of response sizes | method, path, status\_code
+| `http_requests_in_progress` | Gauge of in-process requests | method, path
+| `http_exception_count` | Number of unhandled exceptions | method, path, exception type
+| `db_requests_total` | If using SQLAlchemy               | ?
+| `db_request_duration_seconds` | If using SQLAlchemy     | ?
+
 1. Use pip to install the `prometheus-fastapi-instrumentator` package.
 
 2. In `main.py` (where the FastAPI object is created), add:
