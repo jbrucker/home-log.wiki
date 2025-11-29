@@ -289,3 +289,78 @@ Specify both.
 
 In my router functions I return an ORM model object (`models.User`) not a Pydantic schema object. FastAPI converts this to a schema object itself.  Then it serializes the return value into the body of the `Response`.
 
+## Adding Middleware and Ordering of Middleware
+
+In `app/main.py` we add middleware for:
+1. CORS preventation (CORSMiddleware)
+2. Remove trailing slash from the request path (normalize request)
+3. Record metrics for Prometheus
+4. Log the request and response.
+
+ChatGPT and Deepseek give different recommendations for order of adding middleware.
+
+#### Deepseek Suggested Order of Middleware
+
+1. CORSMiddleware registered first, runs last
+   - CORS headers should be the final modification before response
+   - Ensures CORS headers aren't overwritten by other middleware
+2. Path Normalization registered 2nd, runs 3rd
+   - Metrics should use normalized paths for consistent tracking
+   - metrics middleware can access `request.state.normalized_path` (Deepseek's code)
+3. Metrics Middleware registered 3rd, runs 2nd
+   - Record normalized path for consistency
+4. Logging Middleware, registered 4th, runs 1st
+   - Logs complete request/response cycle
+   - Captures any errors from downstream middleware
+
+#### ChatGPT Recommended Order of Middleware
+
+1. Log requests (added first, invoked last)
+2. Metrics collection
+3. Normalize path
+4. CORSMiddleware (added last, invoked first)
+
+Justification for having CORSMiddleware invoked first are:
+
+1. CORS must process browser preflight requests before anything else.
+   A CORS preflight (`OPTIONS`) request is not a normal application request.
+   Browsers send it *before* sending the “real” request. Semantics are:
+   * It should be cheap.
+   * It should not trigger logging, metrics, or your custom logic unnecessarily.
+   * It should return quickly with the correct CORS headers.
+   * Wrong middleware ordering can cause missing CORS headers, leading to client-side failures.
+
+2. CORS controls HTTP semantics and response headers.
+   CORS is an **HTTP protocol-level** concern:
+   * It must set the `Access-Control-Allow-*` headers on responses.
+   * It can short-circuit preflight requests.
+   * It determines which requests may proceed to the application.
+
+   To ensure consistency, CORS must run **before any other middleware modifies the request or response**.
+   If another middleware intercepts or modifies the request first, CORS may operate on a partially modified or redirected request.
+
+3. If the path is normalized before CORS, the preflight URL changes
+   Example:
+   * Browser preflight sent to `/api//users/`
+   * Your normalization converts it to `/api/users`
+   Now the CORS check may evaluate rules for a different path than the browser intended. This can create:
+   * Incorrect CORS rule matching
+   * Surprising inconsistencies
+   * Security policy holes
+
+4. Making CORS outermost matches how API gateways and reverse proxies handle CORS**
+   - Gateways (Nginx, Cloudflare, AWS API Gateway) apply cross-origin logic at the perimeter layer, before:
+     * path rewriting
+     * logging modules
+     * metrics modules
+     * application routing
+
+   - FastAPI/Starlette follows the same principle: CORS is fundamentally a “network edge” function.
+
+5. This ordering aligns with Starlette’s own recommendations.
+   Starlette’s CORS documentation states:
+
+   > *“CORS should typically be applied as a top-level middleware, so that it can handle preflight requests before they hit application logic.”*
+   > (Starlette CORS documentation)
+
+
