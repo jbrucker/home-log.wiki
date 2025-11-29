@@ -100,16 +100,18 @@ If a client sends `GET /sources/1/readings` then, again, FastAPI returns 307 wit
 
 Many of the routes require an `Authorization` header. The front-end web app includes in the request. But when a web browser handles a 307 Redirect, it typically **omits** the `Authorization` header in the second request, even if it was in the original request. So you get a 401 Unauthorized response.
 
-### The Solution to Trailing / and Redirects
+### Normalizing Paths with Trailing / and Avoiding Redirects
 
 I applied three elements to the solution.
 
 1. Always write FastAPI router paths **without** trailing /, unless the entire path is "/".
-2. Add option to suppress redirects:
+
+2. Add an option to suppress redirects:
    ```
    app = FastAPI(redirect_slashes=False, ...)
    ```
-3. Add Middleware to remove trailing slash as needed.  In `app/main.py` use:
+
+3. Add middleware to remove trailing slash as needed.  In `app/main.py` use:
    ```python
    @app.middleware("http")
    async def strip_trailing_slash(request: Request, call_next):
@@ -118,6 +120,139 @@ I applied three elements to the solution.
            request.scope["path"] = request.url.path.rstrip("/")
        return await call_next(request)
    ```
+   Note: I later **removed this middleware**. Based on documentation, I'm not sure its advisable to modify `scope["path"]`.
+
+### Request.scope dictionary attribute
+
+In **FastAPI**, the `Request` class is built on top of [Starlette](https://www.starlette.dev/routing/).
+`Request` comes from [starlette.routing.Request](https://www.starlette.dev/requests/) which inherits from HttpConnection of [httpcore](https://pypi.org/project/httpcore) and its crummy [documentation](https://www.encode.io/httpcore/). 
+
+fastapi.Request exposes the underlying **ASGI scope** through `request.scope`. This attribute is useful for debugging, advanced middleware, routing logic, and instrumentation.
+
+### 1. What `scope` Is
+
+In any ASGI application, **`scope` is a dictionary** that contains all connection-level metadata about the request.
+`request.scope` is the raw ASGI metadata available for every request.
+
+* "method" - HTTP method
+* URL path and query string
+* Headers
+* Client/server addresses
+* ASGI version
+* Type (`"http"`, `"websocket"`, etc.)
+
+FastAPI does not alter the ASGI scope; it only adds some values before handing the request to your path handler.
+
+You may inspect it:
+
+```python
+@app.get("/items/{item_id}")
+async def read_item(request: Request, item_id: int):
+    return request.scope
+```
+
+### 2. What `scope["route"]` Is
+
+`scope["route"]: starlette.routing.Route` is set by Starlette’s routing system once a matching **route** is found.
+It is an instance of `starlette.routing.Route`**, representing the specific route object that matched the request.
+
+
+- `scope["route"]` is a `Route` object produced by Starlette after route resolution.
+- It identifies which FastAPI route matched the request.
+
+The Route contains:
+
+* The path pattern (e.g., `"/items/{item_id}"`): `route.path`
+* The endpoint function (your FastAPI path function): `route.endpoint.__name__`
+* The methods allowed
+* Path parameter converters
+* Routing metadata used internally
+
+Example introspection:
+
+```python
+@app.get("/items/{item_id}")
+async def read_item(request: Request, item_id: int):
+    route = request.scope["route"]
+    return {
+        "path": route.path,
+        "name": route.name,
+        "endpoint": route.endpoint.__name__,
+    }
+```
+
+---
+
+### 3. How `scope["route"]` Is Used
+
+### A. Logging & Metrics
+
+You can record metrics keyed by the *declared route*, instead of the raw path.
+
+Example: convert `/items/123` → `/items/{item_id}` for Prometheus metrics.
+
+```python
+route_pattern = request.scope["route"].path
+metrics_counter.labels(route_pattern).inc()
+```
+
+This lets you aggregate metrics for all `item_id` values.
+
+FastAPI’s own **`APIRouter`** uses this to merge OpenAPI paths and to label handlers.
+
+### B. Middleware
+
+Custom middleware can behave differently depending on the matched route.
+
+Example: attach rate limits, caching strategies, or security rules:
+
+```python
+route = request.scope.get("route")
+if route and route.name == "healthcheck":
+    skip_auth = True
+```
+
+Because route resolution happens *before* the request hits the endpoint, middleware has access to it.
+
+### C. Path parameter parsing helpers
+
+Starlette uses the route’s internal converters to extract URL parameters.
+This is how FastAPI knows the correct parameter types and how to convert them.
+
+### D. Generating URLs (reverse routing)
+
+Route objects support URL generation if they were configured with `name=...`.
+
+```python
+url = request.url_for(request.scope["route"].name)
+```
+
+### E. OpenAPI / Dependency Injection Internals
+
+FastAPI uses route objects to:
+
+* build OpenAPI documentation
+* manage dependency injection trees
+* determine operation-level metadata
+
+
+*## 4. When `scope["route"]` May Be Missing
+
+In some contexts, especially inside early lifecycle middleware, route matching has not occurred yet. 
+
+In such cases:
+
+```python
+route = request.scope.get("route")  # May be None
+```
+
+This is normal for:
+
+- lifespan events
+- server-level error handlers
+- middleware running before routing
+
+---
 
 ## Use of Type Hints and `response_model` in Route Handler Functions
 
@@ -153,3 +288,4 @@ If a validation error occurs it probably means a programming error or deployment
 Specify both.
 
 In my router functions I return an ORM model object (`models.User`) not a Pydantic schema object. FastAPI converts this to a schema object itself.  Then it serializes the return value into the body of the `Response`.
+
