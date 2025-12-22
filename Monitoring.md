@@ -5,7 +5,7 @@ We want to remotely monitor the health, activity, and related metrics of
 - database
 - front-end
 
-For the first three items, the initial implementation will use Prometheus for metrics and Grafana for visual display of the data.
+For the first three items, we use Prometheus for metrics and Grafana for visual display of the data.
 
 ## Monitoring Components and URLs
 
@@ -55,6 +55,7 @@ and connect them to your own data source.
 Discover, explore, and download dashboards: <https://grafana.com/grafana/dashboards/>
 
 Nginx Dashboards for `nginx-prometheus-exporter` are fairly standard:
+
 | Dashboard ID  | Description         |
 |---------------|:--------------------|
 | 12708         | Official Nginx exporter dashboard, designed for the exporter, 2020-07-26 |
