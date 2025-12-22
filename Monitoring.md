@@ -12,7 +12,7 @@ For the first three items, we use Prometheus for metrics and Grafana for visual 
 | Component  | Monitor                                                               | URL                           |
 |:-----------|:----------------------------------------------------------------------|:------------------------------|
 |FastAPI WS  | `prometheus-fastapi-instrumentor` + custom code in `main.py`          | http://localhost:8000/metrics |
-| Nginx      | `/nginx_status` location, accessible only inside Docker network       | http://nginx:8080/nginx_status|
+| Nginx      | `/nginx_status` location invoked Nginx's `stub_status` module for metrics. For security, accessible only inside Docker network  | http://nginx:8080/nginx_status |
 | Nginx Exporter | `nginx-exporter` collects and adapts Nginx data for Prometheus | http://nginx-exporter:9113/metrics |
 | Prometheus Server | Collects & records metrics. Paths: `/metrics`, `/targets`, `/query` | http://localhost:9090  |
 | Grafana UI | Grafana visualizer for Prometheus and other services                  | http://localhost:4000 |
